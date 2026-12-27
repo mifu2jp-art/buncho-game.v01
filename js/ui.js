@@ -63,9 +63,11 @@ function hit(e){const r=$('#stage').getBoundingClientRect();let best=null;for(co
 for(const b of document.querySelectorAll('[data-touch]'))b.onclick=()=>touch(b.dataset.touch);
 const viewName=()=>$('#bView').textContent='視点: '+(view.mode==='all'?'全体':view.mode==='silver'?'白い方':'灰色の方');
 // --- 音 ---
-function soundUI(){$('#bSound').textContent=snd.on?'音 オン':'音 オフ';$('#bSound').setAttribute('aria-pressed',snd.on);$('#sOn').checked=snd.on;$('#sSe').value=snd.se;$('#sBgm').value=snd.bgm}
+function soundUI(){$('#bSound').textContent=!snd.on?'音 オフ':awake()?'音 オン':'音を出す';$('#bSound').setAttribute('aria-pressed',snd.on);$('#sOn').checked=snd.on;$('#sSe').value=snd.se;$('#sBgm').value=snd.bgm}
 function soundSet(on){snd.on=on;soundWake();soundSave();soundUI();if(on)setTimeout(()=>sfx('pi','silver'),120)}
-$('#bSound').onclick=()=>soundSet(!snd.on);$('#sOn').onchange=e=>soundSet(e.target.checked);
+// 音が止まっているときに押したら、オフにせず鳴らし直す
+let woke=false;$('#bSound').addEventListener('pointerdown',()=>{woke=snd.on&&!awake()});
+$('#bSound').onclick=()=>{if(woke){woke=false;soundWake();soundUI();setTimeout(()=>sfx('pi','silver'),150);return}soundSet(!snd.on)};$('#sOn').onchange=e=>soundSet(e.target.checked);
 for(const [id,k] of [['#sSe','se'],['#sBgm','bgm']]){$(id).oninput=e=>{snd[k]=+e.target.value;soundSave()};if(k==='se')$(id).onchange=()=>sfx('pi','silver')}
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#pad')&&!['bSound','gUse'].includes(b.id)&&!b.dataset.touch)sfx('tap')});soundUI();
 $('#bView').onclick=()=>{view.mode={all:'silver',silver:'gray',gray:'all'}[view.mode];viewName()};

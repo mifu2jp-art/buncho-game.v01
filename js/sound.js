@@ -106,14 +106,27 @@ const SKEY='bunchou-ikusei-sound',snd={on:true,se:70,bgm:40,s:null,p:null};     
 try{const d=JSON.parse(localStorage.getItem(SKEY));if(d){snd.on=d.on!==false;for(const k of ['se','bgm'])if(Number.isFinite(d[k]))snd[k]=clamp(d[k],0,100)}}catch{}
 function soundLevel(){if(snd.s){const t=snd.s.c.currentTime;snd.s.master.gain.setTargetAtTime(snd.on?2:0,t,.03);snd.s.se.gain.setTargetAtTime(Math.pow(snd.se/100,1.5)*1.2,t,.03);snd.s.bgm.gain.setTargetAtTime(Math.pow(snd.bgm/100,1.5)*1.2,t,.03)}}
 function soundSave(){try{localStorage.setItem(SKEY,JSON.stringify({on:snd.on,se:snd.se,bgm:snd.bgm}))}catch{}soundLevel()}
-// ブラウザは、最初に画面を操作するまで音を出せない
-function soundWake(){if(!snd.on)return;try{if(!snd.s){const X=window.AudioContext||window.webkitAudioContext;if(!X)return;snd.s=new Synth(new X());snd.p=new Player(snd.s);soundLevel()}if(snd.s.c.state!=='running'&&!document.hidden)snd.s.c.resume().catch(()=>{})}catch(e){console.warn('音を使えません',e)}}
-for(const e of ['pointerup','keydown','click'])addEventListener(e,soundWake,true);
-document.addEventListener('visibilitychange',()=>{const c=snd.s?.c;if(c)(document.hidden?c.suspend():snd.on?c.resume():Promise.resolve()).catch(()=>{})});
-function sfx(n,k){if(snd.on&&snd.s?.c.state==='running')snd.s.play(n,k)}
+// ブラウザは、画面を操作するまで音を出せない。さらにiPhoneでは、ほかの画面から戻ると音の装置が止まったままになることがある。
+// 止まった装置を再開させようとせず、画面を離れたら捨てて、戻って触ったときに作り直す
+const awake=()=>!!snd.s&&snd.s.c.state==='running'&&!snd.stuck;
+function soundDrop(){const s=snd.s;snd.s=snd.p=null;snd.stuck=false;if(s)try{s.c.close().catch(()=>{})}catch{}}
+function soundWake(){if(!snd.on||document.hidden)return;const now=performance.now();
+  try{if(awake())return;
+    if(snd.s&&(snd.stuck||snd.s.c.state==='closed'||now-snd.tried>600))soundDrop();       // 前の操作で再開できなかった装置は捨てる
+    if(!snd.s){const X=window.AudioContext||window.webkitAudioContext;if(!X)return;const c=new X();c.onstatechange=()=>window.soundUI?.();snd.s=new Synth(c);snd.p=new Player(snd.s);snd.tried=now;snd.ct=-1;snd.at=now;soundLevel()}
+    if(snd.s.c.state!=='running')snd.s.c.resume().catch(()=>{})}
+  catch(e){console.warn('音を使えません',e)}}
+for(const e of ['pointerup','touchend','keydown','click'])addEventListener(e,soundWake,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)soundDrop();else soundBack()});
+addEventListener('pagehide',soundDrop);addEventListener('pageshow',e=>{if(e.persisted)soundBack()});
+// 戻った直後に鳴らせるブラウザなら、触らなくても続きが鳴る
+function soundBack(){if(snd.tried)soundWake();window.soundUI?.()}
+function sfx(n,k){if(snd.on&&awake())snd.s.play(n,k)}
 // くちばしを動かしながら鳴く
 function voice(k,n){sfx(n,k);const w=B[k].want;w.gape=n==='ku'?.25:.8;timers.push({t:clock+.13,f:()=>{w.gape=0}})}
 function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
+  // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
+  const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,r=rope?.on?rope.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
   snd.p.set(dream?!d||d.end>0?null:b?'boss':'dream':rope?r?'rope':null:isNight()?'night':'cage');snd.p.tick();
   s.loop('wind',r&&!(rope.rest>0)?[0,.1,.3][r.wind]:0);s.loop('vac',b?.16:0);s.loop('air',b?.st==='suck'?.1:0)}
