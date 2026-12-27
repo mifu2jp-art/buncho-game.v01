@@ -29,11 +29,13 @@ class Synth{
   // 鳴り続ける音。強さ0で止まる
   loop(n,v){let l=this.loops[n];if(!l){if(!v)return;const c=this.c,g=c.createGain();g.gain.value=0;g.connect(this.se);const s=c.createBufferSource(),b=c.createBiquadFilter();s.buffer=this.noiseBuf;s.loop=true;s.connect(b);b.connect(g);s.start();
       if(n==='wind'){b.type='bandpass';b.frequency.value=520;b.Q.value=.9;const o=c.createOscillator(),q=c.createGain();o.frequency.value=.7;q.gain.value=220;o.connect(q);q.connect(b.frequency);o.start()}
+      else if(HISS[n]){[b.type,b.frequency.value,b.Q.value]=HISS[n];const o=c.createOscillator(),q=c.createGain();o.frequency.value=HISS[n][3];q.gain.value=b.frequency.value*.35;o.connect(q);q.connect(b.frequency);o.start()}
       else{b.type='lowpass';b.frequency.value=n==='vac'?700:2400;b.Q.value=n==='vac'?1:3;if(n==='vac')for(const [f,a] of [[92,.35],[184.6,.16],[371,.06]]){const o=c.createOscillator(),q=c.createGain();o.type='sawtooth';o.frequency.value=f;q.gain.value=a;o.connect(q);q.connect(b);o.start()}}
       l=this.loops[n]={g,v:0}}
     if(l.v!==v){l.v=v;l.g.gain.setTargetAtTime(v,this.c.currentTime,.18)}}
 }
 const mel=(s,t,ns,st,v=.16)=>ns.forEach((m,i)=>m&&s.tone(t+i*st,[[0,f0(m)]],v,{type:'triangle',d:.34,wet:.6}));
+const HISS={sweep:['bandpass',3300,.8,2.6],wipe:['bandpass',1150,1.6,3.4],pour:['highpass',2300,.7,7]};   // ほうき、布、木くずの音
 const FX={
   // --- 鳴き声（k=どちらの鳥か）
   pi:(s,t,k)=>s.cry(t,k,[[0,2700],[.025,3500],[.11,2500]],.1),                                             // ピッ
@@ -53,6 +55,12 @@ const FX={
   splash:(s,t)=>{s.noise(t,1700,.6,.2,{a:.01,d:.24,f2:700,wet:.2});for(let i=0;i<4;i++){const f=600+Math.random()*900;s.tone(t+.04+Math.random()*.2,[[0,f],[.05,f*1.7]],.05,{d:.05})}},
   put:(s,t)=>{s.tone(t,[[0,520],[.06,390]],.12,{d:.12,wet:.3});s.noise(t,2500,1.5,.06,{d:.04})},
   tap:(s,t)=>s.tone(t,[[0,880],[.03,700]],.07,{d:.05}),
+  drop:(s,t)=>s.noise(t,1900,2,.05,{d:.03}),
+  plop:(s,t)=>{s.noise(t,1300,1.6,.08,{d:.03});s.tone(t,[[0,310],[.03,190]],.04,{d:.035})},
+  slide:(s,t)=>{s.noise(t,480,.8,.3,{a:.25,d:1.4,f2:330});s.noise(t,2100,1.4,.06,{a:.2,d:1.2})},
+  clank:(s,t)=>{for(const [f,v] of [[1240,.07],[1870,.05],[2930,.035]])s.tone(t,[[0,f]],v,{d:.32,wet:.5});s.noise(t,2600,1,.12,{d:.04})},
+  spray:(s,t)=>{s.noise(t,5200,.6,.22,{a:.02,d:.3});s.noise(t,700,2,.08,{d:.04})},
+  shine:(s,t)=>mel(s,t,[91,96,100],.07,.08),
   bond:(s,t)=>mel(s,t,[72,76,79,84],.11,.13),
   // --- ロープでよりそい
   meet:(s,t)=>mel(s,t,[79,84],.08,.1),
@@ -129,4 +137,4 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,r=rope?.on?rope.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
   snd.p.set(dream?!d||d.end>0?null:b?'boss':'dream':rope?r?'rope':null:isNight()?'night':'cage');snd.p.tick();
-  s.loop('wind',r&&!(rope.rest>0)?[0,.1,.3][r.wind]:0);s.loop('vac',b?.16:0);s.loop('air',b?.st==='suck'?.1:0)}
+  s.loop('wind',r&&!(rope.rest>0)?[0,.1,.3][r.wind]:0);s.loop('vac',b?.16:0);s.loop('air',b?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}

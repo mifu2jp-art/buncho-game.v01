@@ -28,7 +28,7 @@ function buildCage(scene){
   const {W,D,H}=CAGE,out={};
   const M=(c,o={})=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.6,...o});
   const add=(g,m,x=0,y=0,z=0,to=scene,cast=true)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=cast;q.receiveShadow=true;to.add(q);return q};
-  const many=(g,m,list,cast=true)=>{const q=new THREE.InstancedMesh(g,m,list.length),o=new THREE.Object3D();list.forEach((f,i)=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);f(o);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.castShadow=cast;q.receiveShadow=true;scene.add(q);return q};
+  const many=(g,m,list,cast=true,to=scene)=>{const q=new THREE.InstancedMesh(g,m,list.length),o=new THREE.Object3D();list.forEach((f,i)=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);f(o);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.castShadow=cast;q.receiveShadow=true;to.add(q);return q};
   const box=(w,h,d,r=.05)=>{const s=new THREE.Shape(),a=w/2-r,b=d/2-r;s.moveTo(-a,-d/2);s.lineTo(a,-d/2);s.quadraticCurveTo(w/2,-d/2,w/2,-b);s.lineTo(w/2,b);s.quadraticCurveTo(w/2,d/2,a,d/2);s.lineTo(-a,d/2);s.quadraticCurveTo(-w/2,d/2,-w/2,b);s.lineTo(-w/2,-b);s.quadraticCurveTo(-w/2,-d/2,-a,-d/2);
     const g=new THREE.ExtrudeGeometry(s,{depth:h-.04,bevelSize:.02,bevelThickness:.02,bevelSegments:3,curveSegments:6});g.rotateX(-Math.PI/2);g.translate(0,.02,0);return g};
   // 部屋
@@ -36,13 +36,19 @@ function buildCage(scene){
   const bg=add(new THREE.PlaneGeometry(34,21),new THREE.MeshBasicMaterial({map:roomTex(),toneMapped:false}),0,2.6,-9,scene,false);bg.receiveShadow=false;out.room=bg.material;
   add(new THREE.PlaneGeometry(30,16),M('#ffffff',{map:WOOD('#b98d62','#5d3a1c',[5,4]),roughness:.55}),0,-.32,2,scene,false).rotation.x=-Math.PI/2;
   // 底のトレー
-  const first=scene.children.length;out.roomSet=scene.children.slice(room0);const white=M('#f4f1ea',{roughness:.35});add(box(W+.16,.3,D+.16,.12),white,0,-.31,0);
-  for(const [w,d,x,z] of [[W+.16,.07,0,D/2+.05],[W+.16,.07,0,-D/2-.05],[.07,D+.1,W/2+.05,0],[.07,D+.1,-W/2-.05,0]])add(box(w,.2,d,.03),white,x,-.03,z);
-  add(new THREE.PlaneGeometry(W,D),M('#efe6d4',{roughness:.95}),0,.012,0,scene,false).rotation.x=-Math.PI/2;
-  // 床の木くずと、こぼれた餌
-  const cols=['#e2c9a0','#d3b283','#efdcb9','#c79f6b'].map(lin),chips=many(new THREE.BoxGeometry(.11,.012,.045),M('#ffffff',{roughness:.95}),Array.from({length:620},()=>o=>{o.position.set(rr(-W/2+.06,W/2-.06),rr(.015,.055),rr(-D/2+.06,D/2-.06));o.rotation.set(rr(-.35,.35),rr(0,6.3),rr(-.35,.35));const s=rr(.5,1.15);o.scale.set(s,1,s)}));
-  for(let i=0;i<620;i++)chips.setColorAt(i,cols[i%4]);
-  const seedM=M('#e3bf73',{roughness:.5});many(new THREE.SphereGeometry(.017,8,6),seedM,Array.from({length:70},()=>o=>o.position.set(rr(-1.6,-.5),.066,rr(-.5,.9))));
+  const first=scene.children.length;out.roomSet=scene.children.slice(room0);const white=M('#f4f1ea',{roughness:.35});// トレーは掃除のとき手前に引き出すので、ひとまとめにする。下には台枠が残る
+  const tray=out.tray=new THREE.Group();scene.add(tray);add(box(W+.16,.3,D+.16,.12),white,0,-.31,0,tray);
+  add(box(W+.2,.05,D+.2,.12),white,0,-.32,-.02);for(const s of [-1,1])add(box(.05,.36,D+.18,.02),white,s*(W/2+.105),-.32,-.02);add(box(W+.2,.36,.05,.02),white,0,-.32,-D/2-.12);
+  for(const [w,d,x,z] of [[W+.16,.07,0,-D/2-.05],[.07,D+.1,W/2+.05,0],[.07,D+.1,-W/2-.05,0]])add(box(w,.2,d,.03),white,x,-.03,z,tray);
+  const flap=out.flap=new THREE.Group();flap.position.set(0,-.02,D/2+.05);tray.add(flap);add(box(W+.16,.2,.07,.03),white,0,-.01,0,flap);
+  add(new THREE.PlaneGeometry(W,D),M('#71897f',{roughness:.7}),0,.012,0,tray,false).rotation.x=-Math.PI/2;
+  // 床の木くず。薄くそった、かんなくずの形。1枚ずつ動かせるよう、位置を持っておく
+  const cols=['#e8cfa6','#d9b988','#f2e0bf','#cda674','#e0c193'].map(lin),NC=1900,cg=new THREE.PlaneGeometry(.14,.062,5,1);cg.rotateX(-Math.PI/2);{const p=cg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,x*x*4.2+z*x*.9)}cg.computeVertexNormals()}
+  const chips=out.chips=new THREE.InstancedMesh(cg,M('#ffffff',{map:WOOD('#f3e4c8','#d0a670',[.25,.12]),roughness:.86,side:THREE.DoubleSide}),NC);chips.frustumCulled=false;chips.receiveShadow=true;tray.add(chips);
+  const F=out.chipF=Array.from({length:NC},(_,i)=>({hx:rr(-W/2+.06,W/2-.06),hz:rr(-D/2+.06,D/2-.06),hr:rr(0,6.3),r:rand(),s:rr(.55,1.2),c:cols[i%5],sp:0,st:0,k:0})),co=new THREE.Object3D(),cc=new THREE.Color();
+  out.chipDraw=()=>{let n=0;for(const f of F){if(f.st===3)continue;co.position.set(f.x,f.y,f.z);co.rotation.set(f.rx,f.ry,f.rz);co.scale.set(f.s,f.s,f.s);co.updateMatrix();chips.setMatrixAt(n,co.matrix);chips.setColorAt(n++,cc.copy(f.c).multiplyScalar(f.dk))}chips.count=n;chips.instanceMatrix.needsUpdate=true;if(chips.instanceColor)chips.instanceColor.needsUpdate=true};
+  out.chipReset=()=>{for(const f of F)Object.assign(f,{x:f.hx,z:f.hz,y:.018+f.r*.036,rx:Math.sin(f.hr*9)*.28,ry:f.hr,rz:Math.cos(f.hr*7)*.28,dk:.76+.24*f.r,st:0,vx:0,vy:0,vz:0});out.chipDraw()};out.chipReset();
+  const seedM=M('#e3bf73',{roughness:.5});
   // かごの針金。手前は扉を開けた状態
   const wire=M('#dfe1e0',{metalness:.85,roughness:.28,envMapIntensity:1.2}),L=[],st=.17,rod=(x,y,z,l,ax)=>L.push(o=>{o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;o.scale.y=l});
   for(let x=-W/2+st/2;x<W/2;x+=st){rod(x,H/2,-D/2,H,'y');rod(x,H,0,D,'z')}

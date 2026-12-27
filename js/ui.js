@@ -7,6 +7,7 @@ function choose(list,end=['やめる',null]){
 }
 $('#acts').onclick=e=>{
   const a=e.target.closest('button')?.dataset.a;if(!a||busy)return;
+  if(a==='clean'){care(CLEAN);return}
   if(isNight()){say('もう眠っています。朝7時に起きます');choose([['夢の冒険',DREAM],['昼にして試す',async()=>{S.mode='day';save();say('2羽が目を覚ましました')}]]);return}
   if(a==='food'){say('何をあげますか？');choose([['シード',CARE.eat('seed')],['青菜',CARE.eat('leaf')]])}
   if(a==='bath')care(CARE.bath);
@@ -31,6 +32,7 @@ async function DREAM(){
       const n=await ask(r.win&&!deep?[['深い夢へ',1],['もう一度',0]]:[['もう一度',deep]],'かごにもどる');if(n===null)break;deep=n}}
   finally{fade();dream=null;$('#acts').hidden=false;dreamStage(false);home(was,'2羽が目を覚ましました');sky(1);camera(-1)}
 }
+$('#cQ').onclick=()=>cl&&!cl.end&&(cl.end=true,cl.done());
 $('#dream').onclick=()=>{if(!busy)care(DREAM)};
 $('#gUse').onclick=()=>dream?.rule.use();
 $('#hQ').onclick=()=>dream&&!dream.stop&&dream.quit();
@@ -53,7 +55,7 @@ for(const b of document.querySelectorAll('#pad button')){b.onpointerdown=e=>{e.p
 $('#gQ').onclick=()=>rope?.on&&rope.quit();
 addEventListener('keydown',e=>{if(!rope?.on||e.repeat)return;const k={ArrowLeft:'silver',ArrowRight:'gray'}[e.key];if(k){e.preventDefault();ropeTap(k)}});
 // 画面上で触った文鳥を探す
-function hit(e){const r=$('#stage').getBoundingClientRect();let best=null;for(const k in B){const [x,y]=screen(B[k].root.localToWorld(V(0,.5,0))),[,y2]=screen(B[k].root.localToWorld(V(0,1.05,0))),rad=Math.max(30,Math.abs(y-y2)*1.05),d=Math.hypot(e.clientX-r.left-x,e.clientY-r.top-y)/rad;if(d<1&&(!best||d<best.d))best={k,d}}return best?.k}
+function hit(e){if(cl)return;const r=$('#stage').getBoundingClientRect();let best=null;for(const k in B){const [x,y]=screen(B[k].root.localToWorld(V(0,.5,0))),[,y2]=screen(B[k].root.localToWorld(V(0,1.05,0))),rad=Math.max(30,Math.abs(y-y2)*1.05),d=Math.hypot(e.clientX-r.left-x,e.clientY-r.top-y)/rad;if(d<1&&(!best||d<best.d))best={k,d}}return best?.k}
 {const c=$('#stage');let d=null;
   let fly=null;const per=()=>2*cam.position.z*Math.tan(cam.fov*Math.PI/360)/c.clientHeight*1.15;
   c.onpointerdown=e=>{if(dream){if(fly&&fly.id!==e.pointerId){dream.rule.use();return}fly={id:e.pointerId,x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId);return}if(rope){ropeTap(e.offsetX<c.clientWidth/2?'silver':'gray');return}const k=hit(e);if(!k)return;d={k,x:e.clientX,y:e.clientY,m:0,t:setTimeout(()=>{d=null;status()},550)};c.setPointerCapture(e.pointerId)};
@@ -75,6 +77,7 @@ function status(){
   catchUp();const box=$('#stat');box.replaceChildren();
   for(const b of Object.values(S.birds)){const h=document.createElement('h3');h.textContent=b.name;box.append(h);
     for(const s in LABEL){const r=document.createElement('div');r.className='row';r.innerHTML=`<span>${LABEL[s]}</span><div class="bar"><i style="width:${Math.round(b[s])}%"></i></div><span>${Math.round(b[s])}</span>`;box.append(r)}}
+  {const h=document.createElement('h3'),p=document.createElement('p');h.textContent='鳥かご';p.className='note';p.textContent=messText();box.append(h,p)}
   const line=(t,k,v)=>{const h=document.createElement('h3');h.textContent=t;const r=document.createElement('div');r.className='row bond';r.innerHTML=`<div class="bar"><i style="width:${v}%"></i></div><span>${v}</span>`;const n=GROW[k].find(q=>q[0]>v),p=document.createElement('p');p.className='note';p.textContent=n?`${n[0]}で増えるしぐさ「${n[1]}」`:'すべてのしぐさが見られます';box.append(h,r,p)};
   const t=document.createElement('h2');t.textContent='絆';t.className='sub';box.append(t);line('2羽の仲','pair',S.pair);for(const b of Object.values(S.birds))line(`${b.name}とあなた`,'own',b.bond);
   if(!$('#dStatus').open){$('#dStatus').showModal();$('#dStatus').scrollTop=0}
@@ -108,7 +111,7 @@ document.addEventListener('visibilitychange',async()=>{
 });
 const h0=hadLocal?catchUp():0;
 for(const [k,id] of [['silver','a1'],['gray','a2']]){const s=isNight()?spot(k==='silver'?'b0':'b1'):spot(id);A[k].spot=s;A[k].on=s.on;B[k].pos.set(s.x,s.y,s.z)}
-refresh();sky(1);size();for(const a of ACT2)isNight()?a.sleep():a.live(S.birds[a.k].bond>=20?'greet':undefined);viewName();say(hadLocal?awayText(h0):isNight()?awayText(0):'2羽がかごの中で過ごしています。眺めても、触っても楽しめます');
+drawMess();refresh();sky(1);size();for(const a of ACT2)isNight()?a.sleep():a.live(S.birds[a.k].bond>=20?'greet':undefined);viewName();say(hadLocal?awayText(h0):isNight()?awayText(0):'2羽がかごの中で過ごしています。眺めても、触っても楽しめます');
 wasNight=isNight();setInterval(tick,6e4);connect();
 if(!window.__still)requestAnimationFrame(frame);
 

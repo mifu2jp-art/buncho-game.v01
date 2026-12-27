@@ -21,7 +21,7 @@ const KEY='bunchou-ikusei-v1';
 const $=s=>document.querySelector(s), rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 /* ===== 2. 状態と保存 ===== */
-const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0},today:{date:'',gain:{},stroke:{}},birds:{
+const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0},mess:[],cleaned:0,today:{date:'',gain:{},stroke:{},clean:false},birds:{
   silver:{name:'シルバー文鳥',food:45,clean:35,mood:55,bond:0},gray:{name:'灰色文鳥',food:40,clean:45,mood:50,bond:0}}});
 // 外から来たデータは必ずここを通し、型と範囲を確かめる
 function clean(d){
@@ -33,7 +33,9 @@ function clean(d){
   // 絆のない古いデータは0から始める
   const num=(v,m)=>Number.isFinite(v)?Math.max(0,Math.min(m,v)):0;
   o.pair=num(d.pair,100);for(const k in o.birds)o.birds[k].bond=num(d.birds[k].bond,100);for(const [k,m] of [['rope',999],['stage',99],['dream',999999]])o.best[k]=num(d.best?.[k],m);
-  if(typeof d.today?.date==='string'){o.today.date=d.today.date;for(const k of ['pair','silver','gray']){o.today.gain[k]=num(d.today.gain?.[k],CFG.bond.cap);o.today.stroke[k]=!!d.today.stroke?.[k]}}
+  if(typeof d.today?.date==='string'){o.today.date=d.today.date;for(const k of ['pair','silver','gray']){o.today.gain[k]=num(d.today.gain?.[k],CFG.bond.cap);o.today.stroke[k]=!!d.today.stroke?.[k]}o.today.clean=!!d.today.clean}
+  if(Array.isArray(d.mess))o.mess=d.mess.slice(0,40).filter(m=>Array.isArray(m)&&m.length===3&&m.every(Number.isFinite)).map(([x,z,r])=>[clamp(Math.round(x),-160,160),clamp(Math.round(z),-110,110),clamp(Math.round(r),0,62)]);
+  o.cleaned=num(d.cleaned,Date.now());
   if(['auto','day','night'].includes(d.mode))o.mode=d.mode;
   if(Number.isFinite(d.lastSeen))o.lastSeen=Math.min(d.lastSeen,Date.now());
   if(Number.isFinite(d.savedAt))o.savedAt=d.savedAt;
@@ -58,7 +60,7 @@ async function pull(ref){
   if(!snap.exists)return snap.metadata?.fromCache?null:'empty';
   return clean(snap.data())||'empty';
 }
-function adopt(d){S=d;const h=catchUp();refresh();return h}
+function adopt(d){S=d;const h=catchUp();drawMess();refresh();return h}
 async function connect(){
   try{
     if(!window.claude?.use)return;
@@ -83,7 +85,8 @@ function dayHours(a,b){                         // a〜bのうち、起きてい
 }
 function catchUp(){
   const now=Date.now(),away=Math.max(0,now-S.lastSeen)/36e5,h=away?dayHours(S.lastSeen,now):0;
-  for(const b of Object.values(S.birds))for(const k in LABEL)if(b[k]>CFG.floor)b[k]=Math.max(CFG.floor,b[k]-CFG.decay[k]*h);
+  for(const b of Object.values(S.birds))for(const k in LABEL)if(b[k]>CFG.floor)b[k]=Math.max(CFG.floor,b[k]-CFG.decay[k]*h*(k==='clean'&&S.mess.length>=MESS.dirty?1.5:1));
+  if(away>.1||document.hidden){awayMess(h);drawMess()}
   S.lastSeen=now;return away;
 }
 const awayText=h=>isNight()?'2羽は眠っています':h<.5?'2羽がこちらに気づきました':h<4?'ブランコでくっついて寝ていました':h<14?'ならんで羽づくろいをしていました':'2羽でずっと外をながめていました';
@@ -101,7 +104,7 @@ const C=buildCage(scene),B={silver:new Bird('silver',scene),gray:new Bird('gray'
 // 時間帯の光：昼、夕方、夜
 const SKY={day:{sun:'#fff0dc',i:1.5,room:'#ffffff',ex:1,env:1},eve:{sun:'#ffb877',i:1.55,room:'#f2bd8d',ex:.95,env:.72},night:{sun:'#9fb4ea',i:.6,room:'#303858',ex:.95,env:.24},dream:{sun:'#ffe4cc',i:1.45,room:'#ffffff',ex:1,env:.95}};
 const mood={i:1.5,ex:1,env:1,sun:lin('#fff0dc'),room:new THREE.Color('#ffffff')};
-function sky(k){const h=new Date().getHours(),s=SKY[dream?'dream':isNight()?'night':S.mode==='auto'&&h>=16?'eve':'day'];
+function sky(k){const h=new Date().getHours(),s=SKY[dream?'dream':cl?'day':isNight()?'night':S.mode==='auto'&&h>=16?'eve':'day'];
   for(const q of ['i','ex','env'])mood[q]=mixN(mood[q],s[q],k);mood.sun.lerp(lin(s.sun),k);mood.room.lerp(new THREE.Color(s.room),k);
   sun.intensity=mood.i;sun.color.copy(mood.sun);R.toneMappingExposure=mood.ex;C.room.color.copy(mood.room);
   if(Math.abs(envNow-mood.env)>.004){envNow=mood.env;for(const m of mats)m.envMapIntensity=m.userData.e*envNow}}
@@ -189,7 +192,7 @@ Object.assign(LIFE,{
 });
 // --- 絆 ---
 const ups=[];                                   // 届いたばかりのしぐさ
-function today(){const d=new Date(),t=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');if(S.today.date!==t)S.today={date:t,gain:{},stroke:{}};return S.today}
+function today(){const d=new Date(),t=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');if(S.today.date!==t)S.today={date:t,gain:{},stroke:{},clean:false};return S.today}
 function grow(k,n){const t=today(),got=t.gain[k]||0,add=Math.min(n,CFG.bond.cap-got),was=k==='pair'?S.pair:S.birds[k].bond,now=Math.min(100,was+add);if(add<=0||now===was)return 0;
   t.gain[k]=got+now-was;if(k==='pair')S.pair=now;else S.birds[k].bond=now;
   for(const [v,x] of GROW[k==='pair'?'pair':'own'])if(was<v&&now>=v)ups.push({k,v,x});return now-was}
@@ -204,6 +207,7 @@ Actor.prototype.live=function(first){const w=this.tools(),a=this;a.calm();guard(
     const g={...CFG.life[a.k]},s=S.birds[a.k];if(s.food<CFG.low)g.eat*=2.5;if(s.clean<CFG.low)g.preen*=2;if(new Date().getHours()>=16){g.doze*=1.6;g.visit*=1.6}
     g.visit*=1+S.pair/60;for(const [n,b] of [['mirror',20],['chase',50],['ride',80],['ball',100]])if(S.pair>=b)g[n]=1.3;if(s.bond>=50)g.peek=1.4;
     let r=Math.random()*Object.values(g).reduce((x,y)=>x+y),k;for(k in g)if((r-=g[k])<0)break;
+    if(clock>=(a.poopAt??=clock+rnd(15,60))){a.poopAt=clock+rnd(...MESS.wait);if(a.on&&S.mess.length<MESS.max)k='poop'}
     a.calm();await LIFE[k](a,w);a.calm();a.free=true;await w(.1);if(Math.random()<(a.k==='silver'?.4:.25)){voice(a.k,pick(['pi','chi','yobu']));if(Math.random()<.4+S.pair/250){const o=a.o;timers.push({t:clock+rnd(.35,.7),f:()=>{if(o.free&&!busy&&!isNight())voice(o.k,pick(['pi','chi']))}})}}}})())};
 Actor.prototype.sleep=function(){const w=this.tools(),a=this,l=a.k==='silver';a.calm();guard((async()=>{await w(l?.2:.7);await a.go(w,{...spot(l?'b0':'b1'),x:l?-1.2:-.66});a.set({yaw:0,roll:l?-.07:.07,hy:l?.3:-.3,hp:.3,fluff:1,shut:1})})())};
 let busy=false;
@@ -264,7 +268,7 @@ const O=new THREE.Object3D();
 function step(dt){
   clock+=dt;for(let i=timers.length-1;i>=0;i--)if(timers[i].t<=clock){const t=timers.splice(i,1)[0];t.f()}
   swing.v+=(-9*swing.a-.55*swing.v)*dt;swing.a+=swing.v*dt;swing.a=clamp(swing.a,-.3,.3);C.swing.rotation.x=swing.a*.6;C.swing.updateMatrixWorld();
-  if(rope)ropeTick(dt);if(dream)dreamTick(dt);
+  if(rope)ropeTick(dt);if(dream)dreamTick(dt);if(cl)cleanTick(dt);messTick(dt);
   for(const a of ACT2){const b=a.b,m=a.move;
     if(m){m.t=Math.min(m.T,m.t+dt);const t=m.t/m.T,e=m.fly?sstep(0,1,t)*.6+t*.4:t;b.pos.lerpVectors(m.p0,m.p1,e);b.pos.y+=Math.sin(Math.PI*t)*m.h;if(m.fly)b.pos.z+=Math.sin(Math.PI*t)*.22;b.air=Math.min(1,Math.sin(Math.PI*t)*3)*(m.fly?1:.4);if(m.fly){b.flap+=dt*70;if(t>.72)a.set({tilt:-.25,hp:.1})}}
     else if(a.on==='s'){const x=b.pos.x-.74,L=CAGE.H-(2.42-.02+.32*Math.pow(Math.abs(x)/.6,3)),r=swing.a*.6;b.pos.y=CAGE.H-L*Math.cos(r);b.pos.z=.1-L*Math.sin(r)}
@@ -272,9 +276,9 @@ function step(dt){
   for(const p of C.props){const u=p.userData;u.k=clamp(u.k+(u.on?dt*2.6:-dt*3.4));const e=1-Math.pow(1-u.k,3);p.visible=u.k>0;if(p===C.hand)p.position.x=-.1+(1-e)*3.4;else{p.scale.set(e,e,e*(p===C.tub?.72:1));if(!e)p.visible=false}}
   C.dl.forEach((d,i)=>{if(d.l>0){d.l-=dt;d.v.y-=9*dt;d.p.addScaledVector(d.v,dt)}O.position.copy(d.p);O.scale.setScalar(d.l>0?1:0);O.updateMatrix();C.drops.setMatrixAt(i,O.matrix)});C.drops.instanceMatrix.needsUpdate=true;
   if(C.tub.visible){C.water.position.y=.215+Math.sin(clock*9)*.004}
-  sky(1-Math.exp(-(dream?9:1.6)*dt));camera(dt);placeBubble();soundTick();
+  sky(1-Math.exp(-(dream||cl?9:1.6)*dt));cl?cutCam(cl.t):camera(dt);placeBubble();soundTick();
 }
-const draw=()=>R.render(scene,cam);
+const draw=()=>{if(cl&&cl.t>11.3&&cl.t<22)mirror();R.render(scene,cam)};
 // 重い端末では、解像度と羽毛の層を減らして滑らかさを保つ
 let last=0,slow=0,seen=0;
 function frame(t){requestAnimationFrame(frame);if(document.hidden){last=0;return}
@@ -285,7 +289,7 @@ const P3=V(0,0,0);
 function screen(v){P3.copy(v).project(cam);const m=$('main');return[(P3.x+1)/2*m.clientWidth,(1-P3.y)/2*m.clientHeight]}
 let want=null;
 function placeBubble(){const e=$('#bubble');placeDream();if(!want){e.hidden=true;return}const [x,y]=screen(B[want.k].headPoint()),m=$('main').clientWidth;e.hidden=busy||!$('#dream').hidden;e.style.transform=`translate(${clamp(x,76,m-76)}px,${Math.max(100,y-8)}px) translate(-50%,-100%)`}
-function bubble(){want=null;if(!isNight())for(const k in S.birds)for(const s in LABEL){const v=S.birds[k][s];if(v<CFG.low&&(!want||v<want.v))want={k,s,v}}if(want)$('#bubble').textContent=WANT[want.s]}
+function bubble(){want=null;if(!isNight())for(const k in S.birds)for(const s in LABEL){const v=S.birds[k][s];if(v<CFG.low&&(!want||v<want.v))want={k,s,v}}if(want)$('#bubble').textContent=WANT[want.s];else if(!isNight()&&S.mess.length>=MESS.dirty){want={k:'gray'};$('#bubble').textContent='掃除してほしい'}}
 function lock(){for(const b of document.querySelectorAll('#acts button'))b.disabled=busy}
 // 2羽がくっついて眠っている間は、夢の入り口を出す
 let nap=0,napT=0;

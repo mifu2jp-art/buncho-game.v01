@@ -79,6 +79,11 @@ label input,label select,textarea{font-size:16px;min-height:44px;width:100%;bord
 /* スマートフォンで、画面が引っ張られたり、2度押しで拡大したりしないようにする */
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,#pad,#dpad{touch-action:manipulation}body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #update{margin-top:12px}#update[hidden]{display:none}
+#acts{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:400px){#acts{gap:6px}#acts button{padding:6px 2px}}
+/* 掃除のムービー */
+#film{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#1a0e0855 100%)}#film::before,#film::after{content:"";position:absolute;left:0;right:0;height:5%;background:#17100c}#film::before{top:0}#film::after{bottom:0}
+.cleaning #film{display:block}.cleaning header{display:none}#cQ{display:none;position:absolute;right:16px;bottom:calc(5% + 12px);z-index:2;background:var(--cream);padding:0 18px;box-shadow:0 2px 0 #0003}.cleaning #cQ{display:block}
+#cWrap{display:none}.cleaning #cWrap{display:block;margin-bottom:26px}
 </style>
 </head>
 <body>
@@ -89,6 +94,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,#pad,#dp
 <div id="bubble" hidden></div>
 <button id="dream" hidden>夢を見ています<small>のぞいてみる</small></button>
 <div id="dhud"><div>体力 <b id="hHp"></b></div><div><b id="hPt">0</b>点</div><button id="hQ">やめる</button><div id="hBoss" class="m" hidden>掃除機<span class="bar"><i id="hBossW"></i></span></div></div>
+<div id="film"></div><button id="cQ" class="cq">とばす</button>
 <div id="veil"></div>
 <div id="hud"><div><span id="gN">1段目</span> <b id="gT">30</b>秒</div><div>くっついた <b id="gS">0.0</b><span>/ <span id="gG"></span>秒</span></div><div class="m">ゆれ<span class="bar"><i id="gW"></i></span></div><button id="gQ">やめる</button></div>
 <button class="sr" data-touch="silver"></button><button class="sr" data-touch="gray"></button>
@@ -100,8 +106,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,#pad,#dp
 <button data-a="food"><svg viewBox="0 0 30 26" aria-hidden="true"><ellipse cx="15" cy="10" rx="12" ry="4" fill="#d6a746"/><path d="M3 10h24l-3 13H6z" fill="#c2152f"/></svg>ごはん</button>
 <button data-a="bath"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M15 2c6 8 8 11 8 15a8 8 0 0 1-16 0c0-4 2-7 8-15z" fill="#3f8fb3"/><path d="M11 17a4 4 0 0 0 4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>水浴び</button>
 <button data-a="hand"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M29 22C22 15 14 14 3 13" stroke="#dd9f7c" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="10" cy="5" r="4" fill="#77706a"/><path d="M13 4l5 1.5-5 2z" fill="#e0637a"/></svg>手乗り</button>
+<button data-a="clean"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M27 2L17 11" stroke="#a5763f" stroke-width="4" stroke-linecap="round"/><path d="M12 8l9 8-7 9L3 15z" fill="#d6a746"/><path d="M12 8l9 8" stroke="#c2152f" stroke-width="4" stroke-linecap="round"/><path d="M7 13l8 9M10 11l8 8" stroke="#8a6322" stroke-width="1.5"/></svg>掃除</button>
 <button data-a="play"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M2 5C8 22 22 22 28 5" stroke="#a5763f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="11" cy="12" r="5" fill="#dcc9b2"/><circle cx="19" cy="12" r="5" fill="#77706a"/></svg>遊ぶ</button>
 </div>
+<div class="bar" id="cWrap"><i id="cBar"></i></div>
 <div class="acts" id="pad" hidden><button data-k="silver"><span></span><small>右へ寄る</small></button><button data-k="gray"><span></span><small>左へ寄る</small></button></div>
 <div class="acts" id="choice" hidden></div>
 <div id="dpad"><ol id="gauge"><li>はやさ<i></i></li><li>三方向<i></i></li><li>さえずり<i></i></li><li>相棒<i></i></li><li>青菜の盾<i></i></li></ol><button id="gUse" disabled></button></div>
@@ -132,6 +140,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,#pad,#dp
 <script src="js/sound.js"></script>
 <script src="js/rope.js"></script>
 <script src="js/dream.js"></script>
+<script src="js/cleanup.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/app.js"></script>
 <script>window.__ready=typeof draw==='function'&&typeof viewName==='function'</script>
