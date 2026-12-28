@@ -1,6 +1,6 @@
 /* オフラインで遊ぶための仕組み。最初に開いたとき、下のファイルをすべて端末に保存する。
    VERSION が変わると新しい版として扱われる。値は tools/export.py がファイルの中身から自動で決める。 */
-const VERSION='da72582935',NAME='bunchou-'+VERSION,FONT='bunchou-font';
+const VERSION='3035b44b42',NAME='bunchou-'+VERSION,FONT='bunchou-font';
 const FILES=['./','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','js/three.min.js','js/bird.js','js/cage.js','js/game.js','js/sound.js','js/rope.js','js/dream.js','js/walk.js','js/walk-view.js','js/fps.js','js/fps-view.js','js/cleanup.js','js/ui.js','js/app.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('bunchou-')&&k!==NAME&&k!==FONT)await caches.delete(k);await clients.claim()})()));

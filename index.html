@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>文鳥育成ゲーム 試作</title>
 <meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、ロープの上で2羽を近づけるミニゲームや、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、文鳥の目線で種を撃つ一人称視点のシューティングで仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f3e9d9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -16,7 +16,7 @@
 <style>
 :root{color-scheme:light;--red:#c2152f;--red-d:#8f0c20;--cream:#fff8ec;--ink:#33251d;--sub:#6d5a4d}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}html{overflow:hidden}*{touch-action:manipulation}#vp{position:fixed;inset:0;visibility:hidden;pointer-events:none}
 body{margin:0;background:#cdbba6;color:var(--ink);font:500 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;min-height:44px;border-radius:14px}
@@ -79,7 +79,7 @@ label input,label select,textarea{font-size:16px;min-height:44px;width:100%;bord
 /* スマートフォンで、画面が引っ張られたり、2度押しで拡大したりしないようにする */
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,#pad,#dpad{touch-action:manipulation}body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #update{margin-top:12px}#update[hidden]{display:none}
-#acts .g{min-height:54px;font-size:14px;gap:0;background:#f8efdf}#acts .g svg{width:24px;height:21px}@media(max-width:400px){#acts{gap:6px}#acts button{padding:6px 2px}}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(8,minmax(0,1fr))}#acts .g{min-height:48px}}
+#acts .g{min-height:54px;font-size:14px;gap:0;background:#f8efdf}#acts .g svg{width:24px;height:21px}@media(max-width:400px){#acts{gap:6px}#acts button{padding:6px 2px}}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(8,minmax(0,1fr))}#acts .g{min-height:48px;font-size:12.5px;white-space:nowrap}}
 /* 夢のさんぽ道 */
 #whud,#wpad{display:none}.walking header{display:none}
 .walking #whud{display:grid;position:absolute;inset:0 0 auto;z-index:2;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;grid-template-columns:auto auto auto 1fr;gap:6px 8px;max-width:640px;margin-inline:auto}#whud>div,#whud>button{background:var(--cream);border-radius:14px;padding:0 12px;min-height:44px;display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 2px 0 #0003;font-size:14px}#whud b{font-size:18px;font-variant-numeric:tabular-nums}#wHp{color:var(--red);letter-spacing:1px}#wFe{color:#cf5f78;letter-spacing:1px}#wQ{justify-self:end}#whud>.bar{grid-column:1/-1;height:7px;background:#fff8ecbb}@media(max-width:420px){#whud>div,#whud>button{padding:0 9px;font-size:13px}#whud b{font-size:16px}}

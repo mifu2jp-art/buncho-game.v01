@@ -23,11 +23,31 @@ const fade=()=>{const e=$('#veil');e.classList.remove('on');void e.offsetWidth;e
    鳥かごは縦画面、ミニゲームは横画面。スマートフォンを縦に持っている間は、画面ごと90度回して横向きに見せる
    （iPhoneはWebから画面の向きを固定できず、「画面の向きのロック」中は本体を倒しても回らないため） */
 let gameOn=false,turned=false;
-function orient(){const t=gameOn&&matchMedia('(pointer:coarse)').matches&&innerHeight>innerWidth,b=document.body;b.style.setProperty('--W',innerWidth+'px');b.style.setProperty('--H',innerHeight+'px');if(t!==turned){turned=t;b.classList.toggle('turn',t)}size()}
-addEventListener('resize',orient);
-function gameMode(on){gameOn=on;document.body.classList.toggle('game',on);$('#acts').hidden=on;orient()}
+// 画面の大きさは、画面いっぱいに敷いた見えない板で測る。innerWidth はiPhoneで拡大されると小さく変わるため使わない
+const board=document.documentElement.appendChild(document.createElement('div'));board.id='vp';let boxW=1,boxK='';
+function orient(force){const b=document.body,W=board.offsetWidth,H=board.offsetHeight,t=gameOn&&matchMedia('(pointer:coarse)').matches&&H>W;boxW=W;b.style.setProperty('--W',W+'px');b.style.setProperty('--H',H+'px');if(t!==turned){turned=t;b.classList.toggle('turn',t)}
+  if(scrollX||scrollY)scrollTo(0,0);const m=$('main'),k=[m.clientWidth,m.clientHeight].join();if(k!==boxK||force===true){boxK=k;size()}}
+// iPhoneは回転の合図の後で大きさが決まることがあるため、少し後にも測り直す
+const settle=()=>{orient();for(const t of [120,400,900])setTimeout(orient,t)};
+addEventListener('resize',settle);addEventListener('orientationchange',settle);addEventListener('pageshow',settle);new ResizeObserver(()=>orient()).observe($('main'));
+/* --- 画面の拡大を防ぐ ---
+   iPhoneのSafariは、CSSの touch-action:none を付けても、重ねて置いた部品の上ではダブルタップで拡大する（WebKitの不具合 218015）。
+   そこでゲーム中は指の動きをすべて自分で受け取り、ボタンも自分で押す。スティックを押さえながら別の指でボタンを押せる利点もある */
+{const own=t=>gameOn&&!t.closest?.('#prep'),edit='input,select,textarea,label,a',act='#pad,#wpad,#fpad,.stick,canvas',tap=new Map();let last=-1e9;
+ const stop=e=>{if(e.cancelable)e.preventDefault()},on=(n,f)=>document.addEventListener(n,f,{passive:false});
+ on('touchstart',e=>{for(const t of e.changedTouches)tap.set(t.identifier,{b:t.target.closest?.('button'),x:t.clientX,y:t.clientY});if(own(e.target)||e.touches.length>1)stop(e)});
+ on('touchmove',e=>{if(own(e.target)||e.touches.length>1)stop(e)});
+ on('touchend',e=>{const now=performance.now(),quick=now-last<500,multi=e.touches.length>0;last=now;const mine=own(e.target)||quick||multi;if(!mine||e.target.closest?.(edit)&&!multi){tap.clear();return}
+   if(!e.cancelable){tap.clear();return}stop(e);for(const t of e.changedTouches){const o=tap.get(t.identifier);tap.delete(t.identifier);if(o?.b&&!o.b.closest(act)&&Math.hypot(t.clientX-o.x,t.clientY-o.y)<24)o.b.click()}});
+ on('touchcancel',()=>tap.clear());for(const n of ['gesturestart','gesturechange','gestureend','dblclick'])on(n,stop);
+}
+// 何かの拍子に拡大されたら、表示の設定を入れ直して等倍に戻す
+const zoomed=()=>(window.visualViewport?.scale||1)>1.01;
+function unzoom(){if(!zoomed())return;const m=document.querySelector('meta[name=viewport]'),t='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';m.content=t.replace('maximum-scale=1,user-scalable=no','maximum-scale=9');requestAnimationFrame(()=>requestAnimationFrame(()=>{m.content=t;settle()}))}
+{let t;visualViewport?.addEventListener('resize',()=>{clearTimeout(t);if(zoomed())t=setTimeout(unzoom,200)})}
+function gameMode(on){gameOn=on;document.body.classList.toggle('game',on);$('#acts').hidden=on;orient(true);settle();unzoom()}
 // 指の位置を、回した後の画面の座標に直す
-const loc=e=>turned?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+const loc=e=>turned?{x:e.clientY,y:boxW-e.clientX}:{x:e.clientX,y:e.clientY};
 // ゲーム中の案内は、しばらくすると消えて画面を広く使える
 function gameMsg(){if(gameOn)$('#msg').classList.toggle('dim',clock-lastSay>4.5&&$('#choice').hidden)}
 const mouse=()=>matchMedia('(pointer:fine)').matches,depth=D=>()=>D.map(q=>({t:q.name}));
