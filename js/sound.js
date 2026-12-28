@@ -110,6 +110,8 @@ const SONGS={
     c:[[47,62,66],[50,62,69],[43,62,67],[45,61,64],[47,62,66],[42,61,66],[43,62,67],[45,61,64],[43,62,67],[43,59,67],[50,62,66],[45,61,64],[47,62,66],[43,62,67],[45,61,64],[50,62,66]]},
   walk:{bpm:126,v:.8,lead:'pluck',m:[81,0,0,76,78,0,81,0, 83,0,81,78,76,0,0,0, 74,0,0,78,81,0,78,0, 76,0,0,0,0,0,73,74, 76,0,0,73,69,0,73,0, 74,0,78,0,83,0,81,0, 80,0,76,0,78,0,80,0, 81,0,0,0,0,0,0,0, 85,0,0,83,81,0,78,0, 81,0,78,0,74,0,0,0, 76,0,78,76,73,0,69,0, 71,0,0,0,76,0,0,0, 85,0,83,81,78,0,81,0, 83,0,0,81,78,0,74,0, 76,0,80,0,83,0,80,0, 81,0,0,0,69,0,0,0],
     c:[[45,61,64],[50,62,66],[47,62,66],[52,59,64],[45,61,64],[50,62,66],[52,59,64],[45,61,64],[42,61,66],[50,62,66],[45,61,64],[52,59,68],[42,61,66],[50,62,66],[52,59,68],[45,61,64]]},
+  fps:{bpm:140,v:.75,lead:'flute',arp:true,m:[74,0,0,77,0,0,81,0, 79,0,77,0,74,0,0,0, 72,0,0,76,0,0,79,0, 77,0,76,0,72,0,0,0, 70,0,0,74,0,0,77,0, 81,0,79,0,77,0,74,0, 76,0,0,0,73,0,76,0, 81,0,0,0,0,0,0,0, 86,0,0,84,81,0,77,0, 79,0,81,0,74,0,0,0, 84,0,0,82,79,0,76,0, 77,0,79,0,72,0,0,0, 82,0,0,81,77,0,74,0, 77,0,76,0,74,0,70,0, 73,0,76,0,79,0,81,0, 74,0,0,0,0,0,0,0],
+    c:[[38,57,65],[43,58,65],[36,55,64],[41,57,65],[46,58,65],[38,57,65],[45,57,64],[45,61,64],[38,57,65],[43,58,62],[36,55,64],[41,57,60],[46,58,65],[43,58,65],[45,61,64],[38,57,65]]},
   boss:{bpm:152,v:.8,lead:'flute',arp:true,m:[76,0,76,79,0,76,82,81, 79,0,76,0,74,0,75,0, 76,0,76,79,0,83,82,0, 81,0,79,0,78,0,75,0, 84,0,84,83,0,79,81,0, 83,0,79,0,76,0,0,0, 81,0,79,78,0,75,78,0, 76,0,0,0,71,0,75,0],
     c:[[40,59,64],[40,59,67],[43,59,67],[47,57,63],[36,60,67],[40,59,64],[45,60,64],[47,57,63]]}
 };
@@ -150,5 +152,5 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,r=rope?.on?rope.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
-  const wk=walk&&!walk.stop?walk.rule:null;snd.p.set(walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':rope?r?'rope':null:isNight()?'night':'cage');snd.p.tick();
-  s.loop('wind',r&&!(rope.rest>0)?[0,.1,.3][r.wind]:0);s.loop('vac',b||wk?.vac&&!wk.vac.stop?.16:0);s.loop('air',b?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}
+  const wk=walk&&!walk.stop?walk.rule:null;const fp=fps&&!fps.stop?fps.rule:null,fb=fp?.boss&&fp.boss.hp>0?fp.boss:null;snd.p.set(fps?!fp||fp.end>0?null:fb?'boss':'fps':walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':rope?r?'rope':null:isNight()?'night':'cage');snd.p.tick();
+  s.loop('wind',r&&!(rope.rest>0)?[0,.1,.3][r.wind]:0);s.loop('vac',b||wk?.vac&&!wk.vac.stop||fb?.16:0);s.loop('air',(b||fb)?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}

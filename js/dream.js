@@ -45,7 +45,7 @@ class DreamRule{
     m.inv-=dt;
     // --- 自分と相棒
     const sp=this.speed*dt,kx=this.key.x,ky=this.key.y;
-    if(kx||ky){const l=Math.hypot(kx,ky);m.x+=kx/l*sp;m.y+=ky/l*sp;this.tx=m.x;this.ty=m.y}
+    if(kx||ky){const l=Math.hypot(kx,ky);const q=Math.max(1,l);m.x+=kx/q*sp;m.y+=ky/q*sp;this.tx=m.x;this.ty=m.y}
     else{const dx=this.tx-m.x,dy=this.ty-m.y,l=Math.hypot(dx,dy);if(l>1e-4){const s=Math.min(l,sp*1.35)/l;m.x+=dx*s;m.y+=dy*s}}
     if(B?.st==='suck'&&B.c>.8){const dx=B.nx-m.x,dy=B.ny-m.y,l=Math.hypot(dx,dy)||1,f=D.pull*dt*clamp(1.35-l/(this.w*1.1),.45,1);m.x+=dx/l*f;m.y+=dy/l*f;this.tx+=dx/l*f;this.ty+=dy/l*f}
     this.fit();m.vy=(m.y-oy)/dt;const P=this.pal,k=1-Math.exp(-4.5*dt),py=m.y>H*.35?-1:m.y<-H*.35?1:this.ps||1;this.ps=py;P.x+=(m.x-.75-P.x)*k;P.y+=(m.y+py*.8-P.y)*k;
@@ -152,7 +152,7 @@ function dreamStage(on){
   if(!on){view.fixed=null;for(const k in B){B[k].root.visible=true;B[k].air=0}}size()}
 // 画面の縦横比に合わせた空の広さ。縦長の画面では縦に、横長の画面では横に広くとる
 function dreamSize(){const m=$('main'),a=m.clientWidth/m.clientHeight;return a<1?{w:7,h:clamp(7/a-2.6,5.6,8)}:{w:clamp(6.6*a,8.5,11),h:5.6}}
-function dreamCam(u){const m=$('main'),a=m.clientWidth/m.clientHeight,h=u.h+(a<1?1.9:1.5);view.fixed={c:V(0,.35+(a<1?.35:.3),0),w:u.w,h,up:0,flat:true};camera(-1)}
+function dreamCam(u){const m=$('main'),a=m.clientWidth/m.clientHeight,h=u.h+2;view.fixed={c:V(0,-.05,0),w:u.w,h,up:0,flat:true};camera(-1)}
 function puffs(x,y,n,col,v=2.6){const q=DS.bits,c=new THREE.Color(col);if(calm.matches)n=Math.ceil(n/3);for(let i=0;i<n&&q.length<140;i++){const a=Math.random()*6.283,s=v*(.3+Math.random()*.7);q.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.4+Math.random()*.5,s:.6+Math.random()*1.1,c})}}
 function dreamTick(dt){
   const q=dream,u=q.rule,D=DS,m=u.me,who=u.who,hw=u.w/2;if(!q.stop)u.step(dt);
@@ -206,7 +206,7 @@ function dreamTick(dt){
 function put(sel,v,attr){const e=$(sel);if(attr){if(e.style[attr]!==v)e.style[attr]=v}else if(e.textContent!==v)e.textContent=v}
 function dreamHud(u){put('#hHp','●'.repeat(Math.max(0,u.me.hp))+'○'.repeat(Math.max(0,u.me.max-u.me.hp)));put('#hPt',String(u.score));const b=u.boss;$('#hBoss').hidden=!b;if(b)put('#hBossW',Math.round(b.hp/b.max*100)+'%','width');
   const key=[u.gauge,...POWER.map(p=>u.up[p[0]])].join();if(key!==dream.key){dream.key=key;document.querySelectorAll('#gauge li').forEach((e,i)=>{const [k,,m]=POWER[i];e.classList.toggle('now',u.gauge===i+1);e.classList.toggle('max',k==='leaf'?u.up.leaf===3:u.up[k]>=m);e.querySelector('i').textContent=k==='leaf'?'●'.repeat(u.up.leaf)+'○'.repeat(3-u.up.leaf):'●'.repeat(u.up[k])+'○'.repeat(m-u.up[k])});
-    const c=u.can();$('#gUse').disabled=!c;put('#gUse',c?`「${POWER[u.gauge-1][1]}」をつかう`:u.gauge?'これ以上は強くなりません':'金の種を集めましょう')}}
+    const c=u.can();$('#gUse').disabled=!c;put('#gUse',c?`「${POWER[u.gauge-1][1]}」を つかう`:u.gauge?'これ以上は強くなりません':'金の種を 集めましょう')}}
 // 1回遊ぶ。途中でやめた場合は null を返す
 function playDream(who,deep){return new Promise(ok=>{const s=S.birds[who],size=dreamSize();
   dream={rule:new DreamRule({...size,who,deep,power:dreamPower(who,s,S.pair)}),shake:0,fall:0,key:'',tell:say,stop:false,

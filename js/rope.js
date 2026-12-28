@@ -71,7 +71,7 @@ function ropeTick(dt){
   for(const m of RS.leaves){const d=m.userData;m.visible=u.wind>0&&!(q.rest>0);d.x+=u.dir*d.s*(u.wind===2?1.5:.5)*dt;if(Math.abs(d.x)>2.6)d.x=-2.5*u.dir;m.position.set(d.x,d.y+Math.sin(clock*3+d.s*9)*.12,.7);m.rotation.set(clock*3+d.s,clock*2,d.s*5)}
   if(q.on){$('#gN').textContent=u.n+'段目';$('#gG').textContent=u.L.goal;$('#gT').textContent=Math.ceil(u.t);$('#gS').textContent=u.touch.toFixed(1);const m=$('#gW');m.style.width=Math.min(100,u.wob*100)+'%';m.classList.toggle('hot',u.wob>.68);
     const to=u.dir<0?'左':'右',nut=u.nuts.some(n=>!n.done);
-    const t=q.rest>0?`${q.clear}段目、成功です。次は${u.n<2?'木の実も落ちてきます':'もう少し難しくなります'}`:u.stun>0?{shake:'揺れすぎて、離れてしまいました',edge:'端まで行ってしまいました',nut:'木の実が当たって、離れてしまいました'}[q.why]:nut?'木の実が落ちます。赤い輪からよけましょう':u.wind===1?`もうすぐ${to}へ吹く風が来ます`:u.wind===2?`${to}へ流されています。${nm(u.dir<0?'silver':'gray')}で押し返しましょう`:u.close?'くっついています。真ん中を保ちましょう':u.wob>.68?'揺れています。少し待ちましょう':'交互に押して、2羽を近づけましょう';if(t!==q.last){q.last=t;$('#msg').textContent=t}}
+    const t=q.rest>0?`${q.clear}段目、成功です。次は${u.n<2?'木の実も落ちてきます':'もう少し難しくなります'}`:u.stun>0?{shake:'揺れすぎて、離れてしまいました',edge:'端まで行ってしまいました',nut:'木の実が当たって、離れてしまいました'}[q.why]:nut?'木の実が落ちます。赤い輪からよけましょう':u.wind===1?`もうすぐ${to}へ吹く風が来ます`:u.wind===2?`${to}へ流されています。${nm(u.dir<0?'silver':'gray')}で押し返しましょう`:u.close?'くっついています。真ん中を保ちましょう':u.wob>.68?'揺れています。少し待ちましょう':'交互に押して、2羽を近づけましょう';if(t!==q.last){q.last=t;say(t)}}
 }
 function ropeTap(k){if(rope?.on&&rope.rest<=0)rope.rule.tap(k)}
 // 1回遊ぶ。途中でやめた場合は null を返す
