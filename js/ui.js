@@ -8,7 +8,7 @@ function choose(list,end=['やめる',null]){
 $('#acts').onclick=e=>{
   const d=e.target.closest('button')?.dataset;if(!d||busy)return;const a=d.a,g=d.g;
   if(a==='clean'){care(CLEAN);return}
-  if(g&&(g!=='rope'||!isNight())){care(GAME(g));return}
+  if(g&&(!['rope','bean'].includes(g)||!isNight())){care(GAME(g));return}
   if(isNight()){say('もう眠っています。朝7時に起きます');choose([['昼にして試す',async()=>{S.mode='day';save();say('2羽が目を覚ましました')}]]);return}
   if(a==='food'){say('何をあげますか？');choose([['シード',CARE.eat('seed')],['青菜',CARE.eat('leaf')]])}
   if(a==='bath')care(CARE.bath);
@@ -33,7 +33,7 @@ addEventListener('resize',settle);addEventListener('orientationchange',settle);a
 /* --- 画面の拡大を防ぐ ---
    iPhoneのSafariは、CSSの touch-action:none を付けても、重ねて置いた部品の上ではダブルタップで拡大する（WebKitの不具合 218015）。
    そこでゲーム中は指の動きをすべて自分で受け取り、ボタンも自分で押す。スティックを押さえながら別の指でボタンを押せる利点もある */
-{const own=t=>gameOn&&!t.closest?.('#prep'),edit='input,select,textarea,label,a',act='#pad,#wpad,#fpad,.stick,canvas',tap=new Map();let last=-1e9;
+{const own=t=>gameOn&&!t.closest?.('#prep'),edit='input,select,textarea,label,a',act='#pad,#wpad,#fpad,#bpad,.stick,canvas',tap=new Map();let last=-1e9;
  const stop=e=>{if(e.cancelable)e.preventDefault()},on=(n,f)=>document.addEventListener(n,f,{passive:false});
  on('touchstart',e=>{for(const t of e.changedTouches)tap.set(t.identifier,{b:t.target.closest?.('button'),x:t.clientX,y:t.clientY});if(own(e.target)||e.touches.length>1)stop(e)});
  on('touchmove',e=>{if(own(e.target)||e.touches.length>1)stop(e)});
@@ -55,6 +55,10 @@ const GAMES={
   rope:{name:'ロープでよりそい',about:'2羽を真ん中へ寄せて、くっつけます。風と木の実に気をつけましょう。',best:()=>S.best.stage?`最高 ${S.best.stage}段`:'',how:()=>'左右のボタンを交互に押して、2羽を近づけます',
     stage,play:()=>{for(const k in B)$(`#pad [data-k=${k}] span`).textContent=nm(k);$('#pad').hidden=false;return playRope().finally(()=>{$('#pad').hidden=true;rope=null})},key:'stage',
     end:r=>r.score?`${r.score}段を越えました`:'あと少しで1段目を越えられました'},
+  bean:{name:'豆苗キャッチ',about:'落ちてくる好物を、2羽で受け止めます。アボカド、玉ねぎ、チョコは文鳥に毒なので、よけましょう。',levels:()=>BEAN.stage.map((q,i)=>({t:q.name,s:q.t?'★'.repeat(S.bean.star[i])+'☆'.repeat(3-S.bean.star[i]):S.bean.best[3]?`最高 ${S.bean.best[3]}`:'終わりなし',off:i>S.bean.clear})),best:()=>S.best.bean?`最高 ${S.best.bean}点`:'',
+    how:()=>mouse()?`${nm('silver')}はAとD、Wで跳びます。${nm('gray')}は左右の矢印、上で跳びます`:`左半分で${nm('silver')}、右半分で${nm('gray')}を動かします。軽くたたくか、上へはらうと跳びます`,
+    stage:beanStage,play:o=>playBean(o.lv),key:'bean',end:(r,o)=>o.lv===3?`${r.time}秒間、受け止め続けました（最大${r.chain}回つづけて）`:r.win?`ごちそうさまでした ${'★'.repeat(r.star)+'☆'.repeat(3-r.star)}（最大${r.chain}回つづけて）`:'2羽とも、ひと休みです',
+    done:(r,o)=>{S.bean.best[o.lv]=Math.max(S.bean.best[o.lv],r.score);if(r.win){S.bean.clear=Math.max(S.bean.clear,o.lv+1);S.bean.star[o.lv]=Math.max(S.bean.star[o.lv],r.star)}}},
   dream:{name:'夢の冒険',about:'空を飛び、種を撃って進むシューティングです。最後に掃除機が待っています。',birds:['速く連射する','丈夫で一発が重い'],levels:depth(DREAMS.depth),best:()=>S.best.dream?`最高 ${S.best.dream}点`:'',how:()=>mouse()?'ドラッグか矢印キーで飛びます。種は自動で撃ちます':'左のスティックか、空をなぞって飛びます。種は自動で撃ちます',
     stage:dreamStage,play:o=>playDream(o.who,o.lv),key:'dream',end:r=>r.win?'掃除機を止めて、よい夢になりました':r.boss?`目が覚めました。掃除機はあと${Math.ceil((1-r.left)*100)}%でした`:'目が覚めました'},
   walk:{name:'夢のさんぽ道',about:'跳んで羽ばたいて、2羽の巣を目指すジャンプアクションです。',birds:['足が速い','体力が1多い'],levels:()=>STAGES.map((q,i)=>({t:q.name,s:`羽 ${[1,2,4].filter(b=>S.road.got[i]&b).length}/3`,off:i>S.road.clear})),best:()=>S.best.walk?`最高 ${S.best.walk}点`:'',how:o=>`「${STAGES[o.lv].name}」${o.from?'の途中から':''}。${mouse()?'矢印キーで歩き、スペースで跳びます。':''}空中でもう一度押すと羽ばたきます`,
@@ -66,18 +70,18 @@ const GAMES={
 // 前に選んだ鳥と難しさは端末ごとに覚えておき、次からはすぐ始められるようにする
 const LAST='bunchou-ikusei-last';let last0={};try{last0=JSON.parse(localStorage.getItem(LAST))||{}}catch{}
 function prep(id){return new Promise(ok=>{const G=GAMES[id],m=last0[id]||{},lv=G.levels?.()||[],o={who:m.who==='gray'?'gray':'silver',lv:lv[m.lv]&&!lv[m.lv].off?m.lv:0};
-  $('#pT').textContent=G.name;$('#pA').textContent=G.about;$('#pR').textContent=G.best();$('#pH').hidden=!turned;$('#pL span').textContent=id==='walk'?'ステージ':'難しさ';
+  $('#pT').textContent=G.name;$('#pA').textContent=G.about;$('#pR').textContent=G.best();$('#pH').hidden=!turned;$('#pL span').textContent=id==='walk'||id==='bean'?'ステージ':'難しさ';
   const row=(el,list,k)=>{const e=$(el);e.hidden=!list.length;const w=e.querySelector('div');w.replaceChildren();for(const q of list){const b=document.createElement('button');b.type='button';b.disabled=!!q.off;const s=document.createElement('small');s.textContent=q.off?'前をクリアすると選べます':q.s||'';b.append(q.t,...(s.textContent?[s]:[]));b.setAttribute('aria-pressed',o[k]===q.v);b.onclick=()=>{o[k]=q.v;for(const x of w.children)x.setAttribute('aria-pressed',x===b)};w.append(b)}};
   row('#pB',G.birds?['silver','gray'].map((k,i)=>({t:nm(k),s:G.birds[i],v:k})):[],'who');row('#pL',lv.map((q,i)=>({...q,v:i})),'lv');
   const end=v=>{$('#prep').hidden=true;$('#pGo').onclick=$('#pX').onclick=null;if(v){last0[id]={who:o.who,lv:o.lv};try{localStorage.setItem(LAST,JSON.stringify(last0))}catch{}}ok(v)};$('#pGo').onclick=()=>end(o);$('#pX').onclick=()=>end(null);$('#prep').hidden=false;$('#pGo').focus({preventScroll:true})})}
 const GAME=id=>async()=>{const G=GAMES[id],was=ACT2.map(a=>a.spot);let staged=false;for(const a of ACT2){a.on=null;a.move=null}
   try{say('');gameMode(true);let o=await prep(id);if(!o)return;
     for(;;){fade();if(!staged){G.stage(true);staged=true}say(G.how(o));const r=await G.play(o);if(document.pointerLockElement)document.exitPointerLock();if(!r)break;
-      for(const k in B)give(k,{mood:r.effect.mood});const up=grow('pair',r.effect.pair),best=r.score>S.best[G.key];if(best)S.best[G.key]=r.score;if(r.win)G.won?.(r,o);save();
+      for(const k in B)give(k,{mood:r.effect.mood});const up=grow('pair',r.effect.pair),best=r.score>S.best[G.key];if(best)S.best[G.key]=r.score;if(r.win)G.won?.(r,o);G.done?.(r,o);save();
       say(`${G.end(r,o)}。${id==='rope'?best?'最高記録です。':'':`${r.score}点${best?'（最高記録）':''}。`}${up?`2羽の仲 +${up}`:S.pair>=100?'2羽の仲は最高です':'今日の2羽の仲は、もう十分に深まりました'}`);
-      const next=r.win&&G.levels&&o.lv+1<G.levels().length,n=await ask([...(next?[[id==='walk'?'次の夢へ':'深い夢へ','next']]:[]),...(r.save&&!r.win?[['途中から','save']]:[]),[r.save&&!r.win?'最初から':'もう一度','again'],...(G.levels?[['選びなおす','prep']]:[])],'かごにもどる');
+      const next=r.win&&G.levels&&o.lv+1<G.levels().length,n=await ask([...(next?[[id==='bean'?'次へ':id==='walk'?'次の夢へ':'深い夢へ','next']]:[]),...(r.save&&!r.win?[['途中から','save']]:[]),[r.save&&!r.win?'最初から':'もう一度','again'],...(G.levels?[['選びなおす','prep']]:[])],'かごにもどる');
       if(!n)break;if(n==='next')o={...o,lv:o.lv+1,from:null};if(n==='again')o={...o,from:null};if(n==='save')o={...o,from:r.save};if(n==='prep'){say('');const q=await prep(id);if(!q)break;o=q}}}
-  finally{fade();rope=dream=walk=fps=null;$('#pad').hidden=true;if(staged)G.stage(false);gameMode(false);home(was,staged?id==='rope'?'かごにもどりました':'2羽が目を覚ましました':'');if(!staged)say('2羽がかごの中で過ごしています');sky(1);camera(-1)}};
+  finally{fade();rope=dream=walk=fps=bean=null;$('#pad').hidden=true;if(staged)G.stage(false);gameMode(false);home(was,staged?id==='rope'||id==='bean'?'かごにもどりました':'2羽が目を覚ましました':'');if(!staged)say('2羽がかごの中で過ごしています');sky(1);camera(-1)}};
 // 画面の上のスティック。触った所が中心になる。f(x,y) は右と上が正、-1〜1
 function stick(sel,f){const z=$(sel),b=z.querySelector('i'),k=b.querySelector('b');let id=null,c=null;const set=(x,y)=>{k.style.transform=`translate(${x*34}px,${-y*34}px)`;const l=Math.hypot(x,y);l<.16?f(0,0):f(x,y)};
   const off=()=>{id=null;b.style.left=b.style.top='';b.classList.remove('on');set(0,0)};
@@ -102,6 +106,14 @@ $('#hQ').onclick=()=>dream&&!dream.stop&&dream.quit();
  const id=e=>K[e.key]?e.key:K[e.key.toLowerCase()]?e.key.toLowerCase():null;
  addEventListener('keydown',e=>{if(!dream||dream.stop)return;if(e.key===' '){e.preventDefault();if(!e.repeat)dream.rule.use();return}const k=id(e);if(k){e.preventDefault();down.add(k);f()}});
  addEventListener('keyup',e=>{if(e.key===' '&&dream)e.preventDefault();const k=id(e);if(k){down.delete(k);f()}});addEventListener('blur',()=>{down.clear();f()})}
+// 豆苗キャッチの操作。画面の左半分がシルバー文鳥、右半分が灰色文鳥。指の動きに合わせて動き、軽くたたくか上へはらうと跳ぶ
+{const U=()=>bean&&!bean.stop&&!bean.rule.end?bean.rule:null,P=$('#bpad'),hold=new Map(),down=new Set(),KY={a:['silver',-1],d:['silver',1],ArrowLeft:['gray',-1],ArrowRight:['gray',1]},JP={w:'silver',ArrowUp:'gray'},id=e=>e.key.length===1?e.key.toLowerCase():e.key,light=()=>{for(const k in B)$(`#bpad [data-b=${k}]`).classList.toggle('on',[...hold.values()].some(o=>o.k===k))};
+ P.onpointerdown=e=>{e.preventDefault();const p=loc(e),k=p.x<$('main').clientWidth/2?'silver':'gray';hold.set(e.pointerId,{k,x:p.x,y:p.y,x0:p.x,y0:p.y,t:performance.now(),m:0,up:false});try{P.setPointerCapture(e.pointerId)}catch{}light()};
+ P.onpointermove=e=>{const o=hold.get(e.pointerId);if(!o)return;const p=loc(e),u=U(),dx=p.x-o.x,dy=p.y-o.y;o.m=Math.max(o.m,Math.hypot(p.x-o.x0,p.y-o.y0));o.x=p.x;o.y=p.y;if(!u)return;
+   u.move(o.k,dx*Math.max(.034,8.2/($('main').clientWidth*.33)));o.v=(o.v||0)*.6+dy;if(o.v<-24&&!o.up){o.up=true;u.hop(o.k)}if(o.v>-4)o.up=false};
+ P.onpointerup=P.onpointercancel=e=>{const o=hold.get(e.pointerId);hold.delete(e.pointerId);light();if(o&&e.type==='pointerup'&&o.m<12&&performance.now()-o.t<260)U()?.hop(o.k)};P.oncontextmenu=e=>e.preventDefault();
+ addEventListener('keydown',e=>{if(!bean||bean.stop)return;const k=id(e);if(JP[k]){e.preventDefault();if(!e.repeat)U()?.hop(JP[k])}else if(KY[k]){e.preventDefault();down.add(k)}});addEventListener('keyup',e=>down.delete(id(e)));addEventListener('blur',()=>down.clear());
+ window.beanKeys=dt=>{if(dt<0){down.clear();hold.clear();light();return}const u=U();if(u)for(const k in B){let v=0,any=false;for(const q of down)if(KY[q]?.[0]===k){v+=KY[q][1];any=true}if(any)u.b[k].tx=clamp(u.b[k].x+v*u.p[k].run*.075,-BEAN.w,BEAN.w)}};$('#eQ').onclick=()=>bean&&!bean.stop&&bean.quit()}
 // 夢のたね撃ちの操作
 {const W=()=>fps&&!fps.stop?fps.rule:null,down=new Set(),st={x:0,y:0},K={w:'f',ArrowUp:'f',s:'b',ArrowDown:'b',a:'l',d:'r',' ':'u',ArrowLeft:'tl',ArrowRight:'tr',Enter:'x'},c=$('#stage'),locked=()=>document.pointerLockElement===c;
  const f=()=>{const u=W();if(!u)return;const h=k=>down.has(k)?1:0;u.key.x=st.x+h('r')-h('l');u.key.z=st.y+h('f')-h('b');u.key.up=!!(h('u')||h('fly'));u.key.fire=!!(h('x')||h('fire')||h('mouse'))};
@@ -135,7 +147,7 @@ function soundSet(on){snd.on=on;soundWake();soundSave();soundUI();if(on)setTimeo
 let woke=false;$('#bSound').addEventListener('pointerdown',()=>{woke=snd.on&&!awake()});
 $('#bSound').onclick=()=>{if(woke){woke=false;soundWake();soundUI();setTimeout(()=>sfx('pi','silver'),150);return}soundSet(!snd.on)};$('#sOn').onchange=e=>soundSet(e.target.checked);
 for(const [id,k] of [['#sSe','se'],['#sBgm','bgm']]){$(id).oninput=e=>{snd[k]=+e.target.value;soundSave()};if(k==='se')$(id).onchange=()=>sfx('pi','silver')}
-addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#pad')&&!b.closest('#wpad')&&!b.closest('#fpad')&&!['bSound','gUse'].includes(b.id)&&!b.dataset.touch)sfx('tap')});soundUI();
+addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#pad')&&!b.closest('#wpad')&&!b.closest('#fpad')&&!b.closest('#bpad')&&!['bSound','gUse'].includes(b.id)&&!b.dataset.touch)sfx('tap')});soundUI();
 $('#bView').onclick=()=>{view.mode={all:'silver',silver:'gray',gray:'all'}[view.mode];viewName()};
 function status(){
   catchUp();const box=$('#stat');box.replaceChildren();

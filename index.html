@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>文鳥育成ゲーム 試作</title>
-<meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、ロープの上で2羽を近づけるミニゲームや、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、文鳥の目線で種を撃つ一人称視点のシューティングで仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
+<meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、ロープの上で2羽を近づけるミニゲームや、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、文鳥の目線で種を撃つ一人称視点のシューティング、2羽で好物を受け止める「豆苗キャッチ」で仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f3e9d9">
 <link rel="manifest" href="manifest.webmanifest">
@@ -79,7 +79,7 @@ label input,label select,textarea{font-size:16px;min-height:44px;width:100%;bord
 /* スマートフォンで、画面が引っ張られたり、2度押しで拡大したりしないようにする */
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}button,#pad,#dpad{touch-action:manipulation}body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #update{margin-top:12px}#update[hidden]{display:none}
-#acts .g{min-height:54px;font-size:14px;gap:0;background:#f8efdf}#acts .g svg{width:24px;height:21px}@media(max-width:400px){#acts{gap:6px}#acts button{padding:6px 2px}}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(8,minmax(0,1fr))}#acts .g{min-height:48px;font-size:12.5px;white-space:nowrap}}
+#acts{grid-template-columns:repeat(20,minmax(0,1fr))}#acts button{grid-column:span 5}#acts .g{grid-column:span 4;min-height:54px;font-size:13px;gap:0;background:#f8efdf;white-space:nowrap}#acts .g svg{width:24px;height:21px}@media(max-width:400px){#acts{gap:6px}#acts button{padding:6px 2px}}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(9,minmax(0,1fr))}#acts button,#acts .g{grid-column:auto;white-space:nowrap}#acts button{font-size:14px;padding-inline:2px}#acts .g{min-height:48px;font-size:12.5px;white-space:nowrap}}
 /* 夢のさんぽ道 */
 #whud,#wpad{display:none}.walking header{display:none}
 .walking #whud{display:grid;position:absolute;inset:0 0 auto;z-index:2;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;grid-template-columns:auto auto auto 1fr;gap:6px 8px;max-width:640px;margin-inline:auto}#whud>div,#whud>button{background:var(--cream);border-radius:14px;padding:0 12px;min-height:44px;display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 2px 0 #0003;font-size:14px}#whud b{font-size:18px;font-variant-numeric:tabular-nums}#wHp{color:var(--red);letter-spacing:1px}#wFe{color:#cf5f78;letter-spacing:1px}#wQ{justify-self:end}#whud>.bar{grid-column:1/-1;height:7px;background:#fff8ecbb}@media(max-width:420px){#whud>div,#whud>button{padding:0 9px;font-size:13px}#whud b{font-size:16px}}
@@ -97,9 +97,9 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 .game footer button{box-shadow:0 2px 10px #1a0e0844;touch-action:none}.game #msg{position:absolute;z-index:3;left:50%;top:calc(var(--st) + 62px);transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 290px));min-height:0;margin:0;padding:5px 16px;border-radius:12px;background:#fff8ece6;font-size:14px;line-height:1.45;pointer-events:none;transition:opacity .5s}.game #msg.dim,.game #msg:empty{opacity:0}
 .dreaming #msg,.shooting #msg{top:calc(var(--st) + 94px)}.shooting:not(:has(#fBoss:not([hidden]))) #msg{top:calc(var(--st) + 56px)}
 .game.ask #msg{top:auto;bottom:calc(50% + 8px);font-size:17px;padding:12px 22px;max-width:min(600px,86%);background:var(--cream)}.game.ask #choice{position:absolute;z-index:3;left:50%;top:calc(50% + 8px);transform:translateX(-50%);width:min(600px,86%)}.game #choice button{min-height:62px}
-.game :is(#hud,#dhud,#whud,#fhud){padding:calc(var(--st) + 10px) 0 0;left:calc(50% - 250px);right:auto;width:500px;max-width:none}.game :is(#hud,#dhud,#whud,#fhud) :is(div,button){min-height:38px;background:#fff8ecdd;box-shadow:none}
+.game :is(#hud,#dhud,#whud,#fhud,#bhud){padding:calc(var(--st) + 10px) 0 0;left:calc(50% - 250px);right:auto;width:500px;max-width:none}.game :is(#hud,#dhud,#whud,#fhud,#bhud) :is(div,button){min-height:38px;background:#fff8ecdd;box-shadow:none}
 .game #hud{grid-template-columns:auto auto minmax(0,1fr) auto}.game #hud .m{grid-column:auto;order:0}
-@media(max-width:820px) and (orientation:landscape){.game :is(#hud,#dhud,#whud,#fhud){width:440px;left:calc(50% - 220px)}}
+@media(max-width:820px) and (orientation:landscape){.game :is(#hud,#dhud,#whud,#fhud,#bhud){width:440px;left:calc(50% - 220px)}}
 .game #pad:not([hidden]){display:block}.game #pad button{position:absolute;z-index:3;bottom:var(--eb);width:132px;height:min(46%,170px);background:#c2152fe6}.game #pad [data-k=silver]{left:var(--ex)}.game #pad [data-k=gray]{right:var(--er)}
 .walking #wpad{display:block}.game #wpad button{position:absolute;z-index:3;bottom:var(--eb);width:86px;height:92px;min-height:0;background:#fffdf8d9}.game #wpad [data-w=l]{left:var(--ex)}.game #wpad [data-w=r]{left:calc(var(--ex) + 98px)}.game #wpad [data-w=j]{right:var(--er);width:136px;height:112px;background:#c2152fe6}
 .stick{position:absolute;z-index:2;left:0;bottom:0;width:38%;height:72%;touch-action:none}.stick i{position:absolute;left:calc(var(--ex) + 62px);top:calc(100% - var(--eb) - 62px);width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:#fff8ec55;border:2px solid #fff8ecaa}.stick b{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#fff8ecee;box-shadow:0 2px 8px #1a0e0855}@media(pointer:fine){.stick{width:calc(var(--ex) + 150px);height:calc(var(--eb) + 150px)}}.stick .on,.stick i.on{background:#fff8ec77}
@@ -115,6 +115,13 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 #prep{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#2a1a1288;padding:calc(var(--st) + 8px) calc(var(--sr) + 16px) calc(var(--sb) + 8px) calc(var(--sl) + 16px)}#prep[hidden]{display:none}#prep>div{width:min(620px,100%);max-height:100%;overflow:auto;background:var(--cream);border-radius:20px;padding:18px 24px}#prep h2{margin:0;font-size:22px;line-height:1.3}#prep p{margin:4px 0 0;font-size:15px}#pH{color:var(--red);font-weight:700}#pH[hidden]{display:none}
 .seg{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px;align-items:center;margin-top:12px;font-weight:700;font-size:14px}.seg[hidden]{display:none}.seg>div{display:flex;gap:8px}.seg button{flex:1;background:#fff;border:2px solid #dccbb2;font-weight:700;font-size:15px;line-height:1.25;padding:5px 6px;min-height:50px}.seg small{display:block;font-size:12px;font-weight:500;color:var(--sub)}.seg [aria-pressed=true]{border-color:var(--red);background:#fdeeee}.seg button:disabled{opacity:.55;cursor:default}
 #prep .go2{display:flex;gap:10px;align-items:center;margin-top:16px}#pR{flex:1;color:var(--sub);font-size:14px}#pX{background:#eadcc8;padding:0 18px;min-height:52px}#pGo{background:var(--red);color:#fff;font-weight:700;font-size:17px;padding:0 38px;min-height:52px}
+/* 豆苗キャッチ */
+#bhud,#bpad,#pops,#ban{display:none}.catching #bhud{display:grid;position:absolute;top:0;z-index:2;grid-template-columns:auto auto minmax(150px,1fr) minmax(130px,1fr) auto;gap:6px 8px;width:min(740px,calc(100% - var(--sl) - var(--sr) - 24px));left:50%;transform:translateX(-50%)}#bhud>div,#bhud>button{border-radius:14px;padding:0 12px;display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:14px}#bhud b{font-size:18px;font-variant-numeric:tabular-nums}#bhud #eHp{color:var(--red);letter-spacing:1px;font-size:15px}#eMu{margin-left:auto;color:var(--sub)}#eMu.hot{color:var(--red)}.game #bhud .m{font-size:13px;font-weight:700}#bhud .bar{flex:1;height:9px}#eGa{background:#6aa83c}#bhud .bar.on i{background:#f0b429}
+.catching #pops{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}#pops b{position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:20px;font-weight:800;text-shadow:0 0 3px #3a2418,0 2px 5px #3a2418cc;animation:pops .85s ease-out forwards}#pops .big{font-size:26px;color:#fff3b0}#pops .gold{font-size:32px;color:#ffe064}@keyframes pops{0%{transform:translate(-50%,-10%) scale(.6)}25%{transform:translate(-50%,-70%) scale(1.12)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%)}}
+.catching #ban{display:block;position:absolute;z-index:2;left:50%;top:47%;opacity:0;pointer-events:none;text-align:center;white-space:nowrap;font-size:44px;line-height:1.15;font-weight:800;color:#fffaf0;text-shadow:0 0 4px #7a1526,0 3px 12px #3a2418}#ban small{display:block;font-size:18px;margin-top:4px}#ban.on{animation:ban 1.7s ease-out}@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%)}}
+.catching #bpad{display:block;position:absolute;max-width:none;margin:0;inset:calc(var(--st) + 52px) 0 0;z-index:2;touch-action:none}.catching.ask :is(#bpad,#ban){display:none}.rail{position:absolute;bottom:calc(var(--sb) + 8px);width:calc(50% - var(--sl) - 26px);max-width:360px;height:42px;border-radius:21px;background:#fff8ecb8;border:2px solid #fff8ec;pointer-events:none;color:#5a3d2a;font-weight:700;font-size:13px}.rail[data-b=silver]{left:calc(var(--sl) + 14px)}.rail[data-b=gray]{right:calc(var(--sr) + 14px)}.rail span{position:absolute;top:50%;width:104px;box-sizing:border-box;height:34px;line-height:30px;margin:-17px 0 0 -52px;padding:0 6px;border-radius:17px;background:#e6d6c1;border:2px solid #fff;box-shadow:0 2px 6px #1a0e0855;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rail[data-b=gray] span{background:#6f645e;color:#fff}.rail.on{background:#fff8ecee}
+.catching.ask #msg{bottom:auto;top:calc(var(--st) + 58px)}.catching.ask #choice{top:calc(var(--st) + 142px)}.catching:not(.ask) #msg{top:calc(var(--st) + 56px)}
+@media(prefers-reduced-motion:reduce){#pops b,#ban.on{animation-duration:1.2s}}
 </style>
 </head>
 <body>
@@ -128,6 +135,8 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <div id="whud"><div>体力 <b id="wHp"></b></div><div>種 <b id="wSeed">0</b></div><div>羽 <b id="wFe"></b></div><button id="wQ">やめる</button><span class="bar"><i id="wBar"></i></span></div>
 <div id="fhud"><div>体力 <b id="fHp"></b></div><div><b id="fWv"></b></div><div><b id="fPt">0</b>点</div><button id="fQ">やめる</button><div id="fBoss" class="m" hidden>掃除機<span class="bar"><i id="fBossW"></i></span></div></div>
 <div id="fview"><i id="fRed"></i><i id="aim"></i><canvas id="fMap" width="112" height="112" aria-hidden="true"></canvas><div id="fAm"><span id="fBuff"></span><span id="fAmT"></span><span class="bar"><i id="fAmW"></i></span></div></div>
+<div id="bhud"><div>体力 <b id="eHp"></b></div><div><span id="eTl"></span> <b id="eT">0</b>秒</div><div><b id="ePt">0</b>点<b id="eMu">×1</b></div><div class="m"><span id="eGl">まつり</span><span class="bar"><i id="eGa"></i></span></div><button id="eQ">やめる</button></div>
+<div id="pops" aria-hidden="true"></div><div id="ban" aria-hidden="true"></div>
 <div id="film"></div><button id="cQ" class="cq">とばす</button>
 <div id="veil"></div>
 <div id="hud"><div><span id="gN">1段目</span> <b id="gT">30</b>秒</div><div>くっついた <b id="gS">0.0</b><span>/ <span id="gG"></span>秒</span></div><div class="m">ゆれ<span class="bar"><i id="gW"></i></span></div><button id="gQ">やめる</button></div>
@@ -144,6 +153,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <button class="g" data-g="rope"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M2 5C8 22 22 22 28 5" stroke="#a5763f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="11" cy="12" r="5" fill="#dcc9b2"/><circle cx="19" cy="12" r="5" fill="#77706a"/></svg>ロープ</button>
 <button class="g" data-g="dream"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M3 17c4-9 9-9 12-4 3-7 8-8 12-7-1 8-6 14-14 14-4 0-7-1-10-3z" fill="#7d86bb"/><path d="M21 21h6M23 17h5" stroke="#d6a746" stroke-width="2.6" stroke-linecap="round"/></svg>夢の冒険</button>
 <button class="g" data-g="walk"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24v-7h9v7zM11 24V12h8v12zM19 24v-9h9v9z" fill="#5b7f4a"/><path d="M4 11C7 2 12 2 14 8" stroke="#c2152f" stroke-width="2.4" fill="none" stroke-dasharray="3 2.6" stroke-linecap="round"/></svg>さんぽ道</button>
+<button class="g" data-g="bean"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M15 25V9" stroke="#86b94a" stroke-width="2.6" stroke-linecap="round"/><path d="M15 12C9 13 5 10 4 5c6-1 10 1 11 7zM15 9c0-6 4-8 10-8 0 6-4 9-10 8z" fill="#4f9a34"/><path d="M15 19c4 1 7-1 8-4-4-1-7 0-8 4z" fill="#79bf48"/></svg>豆苗</button>
 <button class="g" data-g="fps"><svg viewBox="0 0 30 26" aria-hidden="true"><circle cx="15" cy="13" r="8.5" fill="none" stroke="#c2152f" stroke-width="2.6"/><path d="M15 1v7M15 18v7M3 13h7M20 13h7" stroke="#c2152f" stroke-width="2.6" stroke-linecap="round"/></svg>たね撃ち</button>
 </div>
 <div class="bar" id="cWrap"><i id="cBar"></i></div>
@@ -151,6 +161,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <div class="acts" id="choice" hidden></div>
 <div id="wpad"><button data-w="l" aria-label="左へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4L7 12l9 8z" fill="currentColor"/></svg></button><button data-w="r" aria-label="右へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8z" fill="currentColor"/></svg></button><button data-w="j">ジャンプ<small>空中で羽ばたく</small></button></div>
 <div id="dpad"><div class="stick" id="dStick"><i><b></b></i></div><ol id="gauge"><li>はやさ<i></i></li><li>三方向<i></i></li><li>さえずり<i></i></li><li>相棒<i></i></li><li>青菜の盾<i></i></li></ol><button id="gUse" disabled></button></div>
+<div id="bpad"><div class="rail" data-b="silver"><span></span></div><div class="rail" data-b="gray"><span></span></div></div>
 <div id="fpad"><div class="stick" id="fStick"><i><b></b></i></div><button id="fSong">さえずり<small>まわりを攻撃</small></button><button id="fFly">羽ばたく</button><button id="fFire">撃つ</button></div>
 </footer>
 <section id="prep" hidden aria-labelledby="pT"><div><h2 id="pT"></h2><p id="pA"></p><p id="pH">スマートフォンを横に持って遊びます</p>
@@ -186,6 +197,8 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <script src="js/walk-view.js"></script>
 <script src="js/fps.js"></script>
 <script src="js/fps-view.js"></script>
+<script src="js/bean.js"></script>
+<script src="js/bean-view.js"></script>
 <script src="js/cleanup.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/app.js"></script>
