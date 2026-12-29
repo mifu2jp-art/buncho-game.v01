@@ -5,6 +5,7 @@ const CFG={
   floor:20, full:90, low:40,                // 下限、断る基準、吹き出しを出す基準
   effect:{seed:{food:40},leaf:{food:15,mood:10},bath:{clean:60,mood:10},hand:{mood:20}},
   play:{food:2},                            // ミニゲームを1回遊ぶと2羽とも減る量（下限より下がらない）
+  shy:1/10,                                 // きぶんが full 以上のとき、手乗りを断る確率（それ未満なら必ず乗る）
   // 自由行動の選ばれやすさ（数が大きいほど多い）と、行動の間に休む秒数
   life:{silver:{move:5,look:3,preen:2.5,eat:1.6,drink:1.2,swing:1.6,floor:1.6,visit:2.6,doze:.8,stretch:1},
         gray:  {move:2.6,look:3,preen:3.5,eat:1.8,drink:1.2,swing:1,floor:1.2,visit:1.4,doze:2.2,stretch:1}},
@@ -250,10 +251,10 @@ const CARE={
     say(!who.length?'2羽とも、今は入りたくないようです':'ふっくら、きれいになりました');await w(2.4)},
   hand:k=>async(w,w2)=>{const a=A[k],q=k==='silver'?w:w2,sv=k==='silver',tip=V(-.1,1.55,1.5);
     C.hand.position.copy(tip);show(C.hand,true);say(`${nm(k)}に手を差し出しました`);view.care={b:[k],w:2,h:2};await q(.9);
-    if(S.birds[k].mood>=CFG.full){a.set({hy:sv?-1.2:1.2});say(`${nm(k)}は、今はそこにいたいようです`);coin(COIN.little);save();voice(k,'kyuru');await q(2);return}
+    const happy=S.birds[k].mood>=CFG.full;if(happy&&Math.random()<CFG.shy){a.set({hy:sv?-1.2:1.2});say(`${nm(k)}は、今はそこにいたいようです`);coin(COIN.little);save();voice(k,'kyuru');await q(2);return}
     const lv=S.birds[k].bond;if(!sv&&lv<50){a.set({yaw:0,hr:.4});say(`${nm(k)}は少し迷っています`);await q(1.1);a.set({hr:-.35});await q(.9)}
     a.spot={id:'c',on:'h',x:tip.x+.22,y:tip.y+.085,z:tip.z};await a.leap(q,a.spot,true);view.care={b:[k],w:1.5,h:1.5};a.set({yaw:-.25,hy:.1});say(sv?`${nm(k)}がすぐに飛び乗りました`:`${nm(k)}がそっと乗りました`);voice(k,sv?'pi':'chi');await q(1.3);
-    give(k,CFG.effect.hand);grow(k,CFG.bond.hand.own);coin(COIN.hand);save();a.set({hr:.35});await q(.9);
+    give(k,CFG.effect.hand);grow(k,CFG.bond.hand.own);coin(happy?COIN.handFull:COIN.hand);save();a.set({hr:.35});await q(.9);
     const o=a.o,ow=sv?w2:w,join=S.birds[o.k].bond>=50;
     if(join){o.spot={id:'c',on:'h',x:tip.x+.8,y:tip.y+.09,z:tip.z};view.care={b:['silver','gray'],w:2.1,h:1.8};await o.leap(ow,o.spot,true);o.set({yaw:-.4});say(`${nm(o.k)}も自分から乗ってきました`);await q(1.5)}
     if(sv){a.set({hr:0});say('指を軽くつついています');await peck(a,q,3,{tilt:.35,hp:1.2})}

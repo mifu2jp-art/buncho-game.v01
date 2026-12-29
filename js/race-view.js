@@ -134,8 +134,8 @@ function raceBet(q){const c=q.card,b=q.bet,broke=S.coin<RACE.min;$('#rbet').hidd
   $('#rCare').onclick=()=>q.out(true);$('#rGo').onclick=()=>raceStart(q);upd()}
 function raceStart(q){if(q.st!=='bet')return;const c=q.card,b=q.bet,n=S.coin<RACE.min||b.who===null?0:b.n;
   // 結果は出走の時点で決まるので、ここで精算して保存する。途中で画面を閉じても、賭けたコインがどちらつかずにならない
-  q.res=raceEnd(c.seed,c.d,c.cond);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;S.coin=clamp(S.coin-n+q.pay,0,COIN.max);S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);tire();save();q.runs++;
-  q.show=q.from-n;$('#rbet').hidden=true;q.u=new RaceRule(c.seed,c.d,c.cond);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=raceClose(q);q.judge=null;q.fin=null;q.judged=!q.photo;q.warm=2;q.nose=RS.birds.map(noseOf);
+  q.up=raceUp(c);q.tired=false;q.res=raceEnd(c.seed,c.d,c.cond,q.up);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;S.coin=clamp(S.coin-n+q.pay,0,COIN.max);S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
+  q.show=q.from-n;$('#rbet').hidden=true;q.u=new RaceRule(c.seed,c.d,c.cond,q.up);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=raceClose(q);q.judge=null;q.fin=null;q.judged=!q.photo;q.warm=2;q.nose=RS.birds.map(noseOf);
   const T=RS;const lay=(o,s)=>{const p=OV.at(s);o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(p.nx,p.nz)};T.tw.forEach((t,i)=>{t.userData.on=i<q.u.tw.length;if(t.userData.on)lay(t,q.u.tw[i]-c.d)});lay(T.gate,-c.d);T.pod.position.set(PX,0,PZ);q.mark=-1;fade();sfx('fanfare');say('6羽がゲートに入りました')}
 const RSAY={snack:n=>`${n}が道のたねを食べています`,trip:n=>`${n}が小枝につまずきました`,spurt:n=>`${n}が追い上げてきました`,lead:n=>`${n}が先頭に立ちました`};
 const RPOSE=[{shut:.8,fluff:.9,hp:.3},{hy:1},{},{crouch:.3,tail:.2},{hp:-.22,gape:.2}];
@@ -154,6 +154,8 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
     if(q.st==='gate'){if(q.t>2.1){q.st='run';q.t=0;sfx('start');say(`${c.m}m、スタートしました`)}}
     if(q.st==='run'){// 速さはゴールシーンの場面ごとに決まる（finStep）
       const L=u.order()[0],left=c.d-L.x,F=finStep(q,left,dt);if(F==='over'){raceOver(q);return}q.slow=mixN(q.slow,F,1-Math.exp(-9*dt));if(q.judge)q.slow=0;q.acc+=dt*q.slow;while(q.acc>=RACE.dt){q.acc-=RACE.dt;u.step()}
+      // 先頭が半分まで来たら、1回遊んだものとして2羽のおなかを減らす
+      if(!q.tired&&left<=c.d/2){q.tired=true;if(tire())save()}
       // 最後のカーブと直線は、必ず伝える
       const G=OV.S-8,mk=left<G?2:left<G+Math.PI*OV.R?1:0;if(mk!==q.mark){if(q.mark>=0&&mk){q.said=q.t+1;say(mk===1?'最後のカーブに入りました':'最後の直線です')}q.mark=mk}
       for(const [e,i] of u.ev.splice(0)){if(e==='trip'){sfx('thud');const p=OV.at(u.b[i].x-c.d,laneOff(lane[i]));puff(p.x,.2,p.z,8,'#cda574')}if(e==='snack')sfx('peck');if(left<9)continue;if(q.t-q.said>1.7&&(e!=='lead'||q.t-q.said>2.6)||i===q.paid.who&&e!=='lead'&&q.t>q.said){q.said=q.t;say(RSAY[e](RN(i)))}}
@@ -183,7 +185,7 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
   const turn=!!fcam&&!q.warm;for(const w of T.crowd)w.m.material.color?.setScalar(turn?.5:1);const lean=Math.atan2(cam.position.y-1,Math.hypot(cam.position.x+1.5,cam.position.z-OV.R+4))*.6;for(const s of T.seats){const h=Math.max(0,Math.sin(clock*(hot?9:3)+s.p)),w=T.crowd[s.k*2+(hot&&h>.45?1:0)];if(w.i>=w.n)continue;O.position.set(s.x,.42+s.r*.42+h*(hot?.2:.05),OV.R-3.95-s.r*.75);O.rotation.set(turn?0:-lean,turn?Math.atan2(cam.position.x-s.x,cam.position.z-OV.R+4)*.85:0,0);O.scale.setScalar(s.s);O.updateMatrix();w.m.setMatrixAt(w.i++,O.matrix)}
   if(q.look==='night'){for(let i=0;i<9;i++)T.lamp.put(-14.5+i*3.25,2.35,OV.R-5.5,1.3+.08*Math.sin(clock*3+i));for(let i=0;i<20;i++){const p=OV.at(i*OV.LAP/20,-3.2);T.lamp.put(p.x,.75,p.z,.8)}}T.lamp.end();for(const s of T.crowd)s.end();if(q.st!=='run'){T.fx.begin();T.fx.end()}
   for(let i=T.bits.length-1;i>=0;i--){const b=T.bits[i];b.l-=dt;if(b.l<=0||b.y<0){T.bits.splice(i,1);continue}b.x+=(b.vx+(b.g?0:Math.sin(clock*3+b.r)*.4))*dt;b.y+=b.vy*dt;b.vy-=b.g*dt}for(const b of T.bits){T.bit.m.setColorAt(Math.min(T.bit.i,169),b.c);T.bit.put(b.x,b.y,b.z,b.g?.8:1,b.r+clock*2,1,b.g?0:clock*3+b.r)}T.bit.end();T.bit.m.instanceColor.needsUpdate=true;
-  const go=q.st==='gate'||run;document.body.classList.toggle('running',go);document.body.classList.toggle('rall',go&&q.view==='all');put('#rCoin',Math.round(inBet?S.coin:q.show).toLocaleString());put('#rQ',go?'結果へ':'やめる');$('#rLive').hidden=$('#rV').hidden=!go;$('#rdist').hidden=!inBet;$('#rcourse').toggleAttribute('hidden',!go||q.view==='all');put('#rV','視点: '+RVIEW[q.view]);
+  const go=q.st==='gate'||run;document.body.classList.toggle('running',go);document.body.classList.toggle('rall',go&&q.view==='all');put('#rCoin',Math.round(inBet?S.coin:q.show).toLocaleString());$('#rQ').hidden=go;$('#rLive').hidden=$('#rV').hidden=!go;$('#rdist').hidden=!inBet;$('#rcourse').toggleAttribute('hidden',!go||q.view==='all');put('#rV','視点: '+RVIEW[q.view]);
   document.body.classList.toggle('rfin',!!fcam&&!q.warm);T.birds.forEach(b=>{if(b.extra)b.update(dt)})}
 function puff(x,y,z,n,col){if(calm.matches)return;const c=lin(col);for(let i=0;i<n&&RS.bits.length<165;i++)RS.bits.push({x,y,z,vx:rnd(-1.2,.2),vy:rnd(.3,1.2),l:rnd(.25,.5),r:rnd(0,6),c,g:4})}
 /* ---- ゴールシーン ---- 残り FIN.near からは、選んだ視点によらず映画のように場面を切りかえる
@@ -191,7 +193,7 @@ function puff(x,y,z,n,col){if(calm.matches)return;const c=lin(col);for(let i=0;i
    1着争いの写真判定は line のあと、3着争いは win のあとに入る。仕上げ（ぼけ、光のにじみ、上下の黒帯）は show.js の POST
    「視差効果を減らす」設定の端末では、視点を変えずに時間の流れだけ使う */
 const FIN={near:10.5,line:2.9,slow:{charge:.8,line:.26,win:.5,rest:1.35},hold:1.15,doubt:1.5,win:2.5};
-function finCut(q,cut){q.fin={cut,t:0};if(cut==='win')finName(`1着`,RN(q.first),RCOL[q.laneOf[q.first]]);else if(cut!=='line'||!q.goal)finName();if(cut!=='rest')sfx('whoosh')}
+function finCut(q,cut){q.fin={cut,t:0};if(cut==='win')finName(q.card.win[q.first]>=10?'大穴 1着':'1着',RN(q.first),RCOL[q.laneOf[q.first]]);else if(cut!=='line'||!q.goal)finName();if(cut!=='rest')sfx('whoosh')}
 function finName(a,b,c){const e=$('#rname');e.hidden=!a;if(!a)return;e.firstChild.textContent=a;e.lastChild.textContent=b;e.style.setProperty('--c',c?c[0]:'#c2152f');e.style.setProperty('--f',c?c[1]:'#fff');e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 function finOff(){dropFcam();finName();document.body.classList.remove('rfin');if(race){race.fin=null;race.warm=0}if(RS){RS.fxs.length=0;for(const t of RS.tape)t.visible=false;RS.pick.material.depthTest=false}}
 // 場面を進め、時間の流れる速さを返す。すべて終わったら 'over'
@@ -239,7 +241,7 @@ const RUNP={yaw:0,tilt:.42,roll:0,crouch:0,hy:0,hp:-.36,hr:0,open:.42,fluff:0,we
 function freeze(b,yaw){Object.assign(b.want,RUNP,{yaw});Object.assign(b.p,b.want);b.shake=b.nib=b.air=0;b.run=1;b.blink=9;b.update(0)}
 // 足もとからくちばしの先までの長さ。くちばしがゴールに届いた時がゴールになるよう、走る絵をこの分だけ後ろに置く
 function noseOf(b){const p=b.pos.clone();b.pos.set(0,0,0);freeze(b,0);const z=beakTip(b).z;b.pos.copy(p);return z}
-function raceShoot(q,zoom){const T=RS,c=q.card,{rank,time}=q.res,at=q.photo.at,A=rank[at],Z=rank[at+1],u=new RaceRule(c.seed,c.d,c.cond);u.quiet=true;while(u.t<time[at])u.step();const f=1-(u.t-time[at])/RACE.dt,cv=$('#rphoto canvas'),W=R.domElement.width,H=R.domElement.height,as=cv.width/cv.height;
+function raceShoot(q,zoom){const T=RS,c=q.card,{rank,time}=q.res,at=q.photo.at,A=rank[at],Z=rank[at+1],u=new RaceRule(c.seed,c.d,c.cond,q.up);u.quiet=true;while(u.t<time[at])u.step();const f=1-(u.t-time[at])/RACE.dt,cv=$('#rphoto canvas'),W=R.domElement.width,H=R.domElement.height,as=cv.width/cv.height;
   T.birds.forEach((b,r)=>{const s=u.b[r],o=laneOff(q.laneOf[r]);b.stride=2.2+r*1.3;b.flap=1+r;b.pos.set(OV.gx+Math.min(s.end&&s.end<=time[at]?9:mixN(s.px,s.x,f)-c.d,r===A?0:9),0,OV.R+o);freeze(b,Math.PI/2);const d=beakTip(b).x-b.pos.x;b.pos.x-=d;b.update(0);b.root.visible=!zoom||r===A||r===Z});
   const hide=[...T.tags,T.pick,T.bit.m,T.fx.m,...T.tape,T.gate,...T.boards,T.goal,T.stand],was=hide.map(o=>o.visible);for(const o of hide)o.visible=false;for(const w of T.crowd)w.m.visible=false;T.goal.visible=true;const gv=T.goal.children.map(o=>o.visible);T.goal.children.forEach((o,i)=>o.visible=i===0);
   const za=laneOff(q.laneOf[A]),zz=laneOff(q.laneOf[Z]),mz=zoom?(za+zz)/2:0,a=zoom?Math.asin(Math.min(.55,.8/Math.abs(za-zz))):.42,h=zoom?1.4+Math.abs(za-zz)*Math.sin(a):3.7,w=h*as,L=-w*(zoom?.66:.78),k=new THREE.OrthographicCamera(L,L+w,h/2,-h/2,.1,60);k.position.set(OV.gx,.5+Math.sin(a)*20,OV.R+mz+Math.cos(a)*20);k.lookAt(OV.gx,.5,OV.R+mz);
@@ -257,15 +259,13 @@ function raceJudge(q,dt){const j=q.judge,e=$('#rphoto'),{rank,time}=q.res,at=q.p
   if(j.ph===2&&j.t>JUDGE.step[1]){j.ph=3;raceShoot(q,true);e.className='show zoom';put2('写真判定',`${RN(rank[at])}と${RN(rank[at+1])}、くちばしの差は…`);sfx('drum')}
   if(j.ph===3&&j.t>JUDGE.step[2]){j.ph=4;e.className='show zoom fin';put2(`${at+1}着 ${RN(rank[at])}`,`${RN(rank[at+1])}との差は ${(time[at+1]-time[at]).toFixed(3)}秒でした`);sfx('solve')}
   return j.t>JUDGE.step[3]}
-// 写真を押すと、次の場面へ進む
-$('#rphoto').onclick=()=>{const j=race?.judge;if(j)j.t=JUDGE.step.find(t=>t>j.t)??JUDGE.step[3]};
 // 着順と払い戻し
 function raceOver(q){if(q.st==='result'||q.st==='bet')return;finOff();q.judged=true;const c=q.card,{rank,time}=q.res,p=q.paid;q.st='result';q.goal=false;q.judge=null;$('#rphoto').hidden=true;q.endT=0;q.t=0;fade();$('#ban').className='';
   $('#rrank').replaceChildren(...rank.map((r,i)=>{const e=document.createElement('li'),n=document.createElement('i'),b=document.createElement('b'),s=document.createElement('span');n.textContent=q.laneOf[r]+1;n.style.cssText=`background:${RCOL[q.laneOf[r]][0]};color:${RCOL[q.laneOf[r]][1]}`;b.textContent=RN(r);s.textContent=i?`+${(time[i]-time[0]).toFixed(2)}秒`:`${time[0].toFixed(2)}秒`;e.append(`${i+1}着`,n,b,s);if(p.n&&p.who===r)e.className='me';return e}));
   const w=p.who===null?'':RN(p.who),k=p.kind==='win'?'1着':'3着まで';$('#rpay').textContent=!p.n?'今回は賭けずに見ました':q.pay?`当たり！ ${w}の「${k}」 ${c[p.kind][p.who].toFixed(1)}倍で ${q.pay}コイン`:`はずれ。${w}は${rank.indexOf(p.who)+1}着でした`;$('#rpay').className=q.pay?'hit':'';
   const broke=S.coin<RACE.min;$('#rNext').textContent='次のレースへ';$('#rBack').textContent=broke?'お世話で稼ぐ':'かごにもどる';$('#rres').classList.toggle('broke',broke);$('#rBack').onclick=()=>q.out(broke);$('#rNext').onclick=()=>raceNext(q);$('#rres').hidden=false;
   sfx(q.pay?'clear':p.n?'over':'meet');say('')}
-$('#rQ').onclick=()=>{const q=race;if(!q||q.stop)return;if(q.st==='gate'||q.st==='run')raceOver(q);else q.out(false)};
+$('#rQ').onclick=()=>{const q=race;if(!q||q.stop)return;if(q.st==='bet'||q.st==='result')q.out(false)};
 $('#rV').onclick=()=>{const q=race;if(!q)return;const k=Object.keys(RVIEW);q.view=k[(k.indexOf(q.view)+1)%k.length];q.cut=true;raceKeep(q)};
 $('#rcourse').querySelector('path').setAttribute('d',Array.from({length:81},(_,i)=>{const p=OV.at(i*OV.LAP/80);return(i?'L':'M')+p.x.toFixed(1)+' '+p.z.toFixed(1)}).join('')+'Z');
 {const l=$('#rcourse line');for(const [k,v] of [['x1',OV.gx],['x2',OV.gx],['y1',OV.R-3.6],['y2',OV.R+3.6]])l.setAttribute(k,v)}
