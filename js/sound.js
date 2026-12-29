@@ -96,6 +96,10 @@ const FX={
   fallin:(s,t,k)=>{s.tone(t,[[0,900],[.5,240]],.1,{type:'triangle',d:.5});s.cry(t,k,[[0,3200],[.2,1900]],.2,.7)},
   rideon:(s,t)=>mel(s,t,[88,0,88,93],.055,.08),
   home:(s,t)=>{mel(s,t,[69,73,76,81,0,78,81,85,0,83,81,0,88],.13,.15);for(let i=0;i<3;i++)s.cry(t+1.8+i*.25,i%2?'gray':'silver',[[0,1050],[.06,1250],[.16,950]],.16,.4)},
+  // --- コインと文鳥レース
+  coin:(s,t)=>{for(const [d,f] of [[0,1976],[.07,2637]])s.tone(t+d,[[0,f]],.09,{type:'triangle',d:.22,wet:.3})},
+  fanfare:(s,t)=>{for(const [d,m,l] of [[0,72,.14],[.16,72,.1],[.32,77,.3],[.68,76,.12],[.84,77,.12],[1,81,.3],[1.36,79,.12],[1.52,81,.12],[1.68,84,.5]]){s.tone(t+d,[[0,f0(m)]],.07,{type:'sawtooth',a:.012,d:l,wet:.4});s.tone(t+d,[[0,f0(m-5)]],.04,{type:'triangle',a:.012,d:l,wet:.4})}},
+  start:(s,t)=>{s.noise(t,1900,1,.4,{a:.001,d:.06});s.tone(t,[[0,520],[.05,240]],.16,{type:'square',d:.05});FX.flap(s,t+.05)},
   // --- 文鳥グランプリ
   tick:Object.assign((s,t)=>{s.tone(t,[[0,1500],[.015,1100]],.05,{type:'triangle',d:.03})},{gap:.05}),
   shutter:(s,t)=>{s.noise(t,4200,1.2,.42,{a:.001,d:.022});s.tone(t,[[0,900],[.012,420]],.13,{type:'square',d:.018});s.noise(t+.062,3000,1.1,.34,{a:.001,d:.035});s.tone(t+.062,[[0,520],[.02,260]],.1,{type:'square',d:.025})},
@@ -132,6 +136,8 @@ const SONGS={
   wheel:{bpm:112,v:.65,lead:'pluck',m:[77,0,81,0,84,0,81,0, 82,0,86,0,89,0,0,0, 79,0,82,0,86,0,82,0, 84,0,88,0,84,0,0,0],c:[[53,60,65],[46,58,65],[43,58,62],[48,58,64]]},
   final:{bpm:160,v:.8,lead:'flute',arp:true,m:[74,0,74,77,0,74,80,79, 77,0,74,0,72,0,73,0, 74,0,74,77,0,81,80,0, 79,0,77,0,76,0,73,0, 82,0,82,81,0,77,79,0, 81,0,77,0,74,0,0,0, 79,0,77,76,0,73,76,0, 74,0,0,0,69,0,73,0],
     c:[[38,57,62],[38,57,65],[41,57,65],[45,57,61],[46,58,65],[38,57,62],[43,58,62],[45,57,61]]},
+  race:{bpm:176,v:.75,lead:'pluck',m:[79,0,79,79,76,0,79,0, 84,0,84,84,79,0,0,0, 81,0,81,81,77,0,81,0, 79,0,76,0,74,0,0,0, 79,0,79,79,76,0,79,0, 84,0,86,0,88,0,84,0, 86,0,84,0,83,0,81,0, 79,0,81,0,83,0,0,0, 81,0,84,0,89,0,88,0, 86,0,84,0,81,0,0,0, 79,0,84,0,88,0,86,0, 84,0,79,0,76,0,0,0, 77,0,81,0,84,0,81,0, 79,0,84,0,88,0,84,0, 86,0,86,83,79,0,83,0, 84,0,0,0,84,0,0,0],
+    c:[[48,60,64],[48,60,67],[53,60,65],[43,59,62],[48,60,64],[45,60,64],[50,60,66],[43,59,65],[53,60,65],[50,57,65],[48,64,67],[45,60,64],[50,57,65],[48,60,64],[43,59,65],[48,60,64]]},
   fever:{bpm:168,v:.8,lead:'flute',arp:true,m:[84,0,88,91,0,88,84,0, 86,0,89,93,0,89,86,0, 88,0,91,96,0,91,88,0, 86,83,79,83,86,0,91,0, 89,0,93,89,84,0,89,0, 88,0,91,88,84,0,88,0, 86,0,89,86,83,0,86,0, 84,0,88,0,96,0,0,0],
     c:[[48,60,64],[53,60,65],[48,64,67],[43,59,62],[53,57,60],[48,60,64],[43,59,65],[48,60,64]]},
   boss:{bpm:152,v:.8,lead:'flute',arp:true,m:[76,0,76,79,0,76,82,81, 79,0,76,0,74,0,75,0, 76,0,76,79,0,83,82,0, 81,0,79,0,78,0,75,0, 84,0,84,83,0,79,81,0, 83,0,79,0,76,0,0,0, 81,0,79,78,0,75,78,0, 76,0,0,0,71,0,75,0],
@@ -174,5 +180,5 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
-  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
+  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(race?race.st==='gate'?null:race.st==='run'?'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
   s.loop('vac',b||wk?.vac&&!wk.vac.stop?.16:0);s.loop('air',b?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}

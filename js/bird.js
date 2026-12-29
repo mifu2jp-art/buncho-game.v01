@@ -110,7 +110,12 @@ const BEAKU=beakGeo(true),BEAKL=beakGeo(false);
 /* ---- 羽色（換羽と成鳥の姿は、この表の差し替えで作る） ---- */
 const PLUMAGE={
   silver:{cap:'#cdbca6',cheek:'#e4d4c0',breast:'#d2bfa8',belly:'#e3d2bd',back:'#bcaa95',vent:'#ece0d0',flight:'#c3b5a5',tail:'#b9ac9e',beak:'#d08a8c',ring:'#d6aaa0',leg:'#dd9c96'},
-  gray:{cap:'#403a38',cheek:'#dcc7b1',breast:'#94806e',belly:'#b69a80',back:'#726963',vent:'#d9ccbd',flight:'#5d5652',tail:'#221f20',beak:'#ea6f84',ring:'#dd8f8c',leg:'#e08f8c'}};
+  gray:{cap:'#403a38',cheek:'#dcc7b1',breast:'#94806e',belly:'#b69a80',back:'#726963',vent:'#d9ccbd',flight:'#5d5652',tail:'#221f20',beak:'#ea6f84',ring:'#dd8f8c',leg:'#e08f8c'},
+  // ここから下は「文鳥レース」のあいての子（桜、白、シナモン、クリーム）
+  sakura:{cap:'#232021',cheek:'#efe8df',breast:'#80868d',belly:'#b8998b',back:'#6d757d',vent:'#ece6df',flight:'#555b62',tail:'#1d1c1e',beak:'#e0506a',ring:'#d8485f',leg:'#e2908c'},
+  white:{cap:'#ebe7df',cheek:'#efebe4',breast:'#e9e5dd',belly:'#ece8e0',back:'#e4e0d8',vent:'#efece6',flight:'#e6e2da',tail:'#e6e2da',beak:'#e4566e',ring:'#dc5268',leg:'#e59a95'},
+  cinnamon:{cap:'#7d4a2f',cheek:'#f0e2d3',breast:'#b98c6a',belly:'#d8b292',back:'#a67856',vent:'#efe2d4',flight:'#946646',tail:'#6c3f28',beak:'#ee8090',ring:'#e0808a',leg:'#e6a09a'},
+  cream:{cap:'#d3a368',cheek:'#f7eddb',breast:'#e9cfa4',belly:'#f0dabb',back:'#e0be8c',vent:'#f6ecdc',flight:'#d6b27e',tail:'#c8975c',beak:'#f08c9a',ring:'#e58d94',leg:'#e8a8a0'}};
 
 class Bird{
   constructor(key,scene){

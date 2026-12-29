@@ -182,7 +182,7 @@ const CLEAN=async(w,w2)=>{
   try{const end=new Promise(ok=>cl.done=ok),watch=async(a,q,s,d)=>{if(night){a.set({fluff:1,shut:1});return}await q(d);await a.leap(q,a.spot=spot(s),true);a.set({yaw:0});for(;;){a.set({hp:rnd(.25,.6),hy:rnd(-.5,.5),hr:rnd(-.3,.3)});await q(rnd(.7,1.8));if(Math.random()<.18)voice(a.k,pick(['chi','yobu']))}};
     for(const [a,s,d] of [[A.silver,'b1',.05],[A.gray,'s0',.25]])watch(a,W[a.k],s,d).catch(e=>{if(e!==STOP)console.error(e)});
     await end;
-    S.mess=[];if(first){today().clean=true;for(const k in B){give(k,{clean:15,mood:20});grow(k,1)}}S.cleaned=Date.now();save()}
-  finally{const sk=cl.t<CLEN;if(sk)fade();endCleanup();cl=null;document.body.classList.remove('cleaning');$('#acts').hidden=false;drawMess();size();
+    const pay=first||S.mess.length>=5?COIN.clean+S.mess.length*COIN.mess:COIN.little;S.mess=[];if(first){today().clean=true;for(const k in B){give(k,{clean:15,mood:20});grow(k,1)}}S.cleaned=Date.now();S.coin=Math.min(COIN.max,S.coin+pay);save();cl.pay=pay}
+  finally{const sk=cl.t<CLEN,pay=cl.pay;if(sk)fade();endCleanup();cl=null;document.body.classList.remove('cleaning');$('#acts').hidden=false;drawMess();size();if(pay){S.coin-=pay;coin(pay)}
     for(const a of ACT2){a.tools();a.calm();a.on=a.spot.on||'a'}}
   say(night?'掃除が終わりました。2羽はぐっすり眠っています':first?'鳥かごがぴかぴかになりました。2羽もうれしそうです':'鳥かごがぴかぴかになりました')};

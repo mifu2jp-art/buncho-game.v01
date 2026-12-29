@@ -22,7 +22,7 @@ const $=s=>document.querySelector(s), rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 /* ===== 2. 状態と保存 ===== */
 // best の rope、stage、fps は、削除した「ロープでよりそい」「夢のたね撃ち」の記録。画面には出さず、保存だけ続ける
-const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0,walk:0,fps:0,bean:0,tant:0},road:{clear:0,got:[0,0,0]},bean:{clear:0,star:[0,0,0],best:[0,0,0,0]},tant:{top:[[],[],[]],mean:0,one:0},mess:[],cleaned:0,today:{date:'',gain:{},stroke:{},clean:false},birds:{
+const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0,walk:0,fps:0,bean:0,tant:0},road:{clear:0,got:[0,0,0]},bean:{clear:0,star:[0,0,0],best:[0,0,0,0]},tant:{top:[[],[],[]],mean:0,one:0},mess:[],cleaned:0,coin:COIN.start,race:{n:0,hit:0,top:0},today:{date:'',gain:{},stroke:{},clean:false},birds:{
   silver:{name:'シルバー文鳥',food:45,clean:35,mood:55,bond:0},gray:{name:'灰色文鳥',food:40,clean:45,mood:50,bond:0}}});
 // 外から来たデータは必ずここを通し、型と範囲を確かめる
 function clean(d){
@@ -37,6 +37,7 @@ function clean(d){
   o.road.clear=Math.floor(num(d.road?.clear,3));o.road.got=o.road.got.map((_,i)=>Math.floor(num(d.road?.got?.[i],7)));   // 進んだステージと、見つけた羽（ステージごとに3枚を2進数で）
   o.bean.clear=Math.floor(num(d.bean?.clear,3));for(const [k,m] of [['star',3],['best',999999]])o.bean[k]=o.bean[k].map((_,i)=>Math.floor(num(d.bean?.[k]?.[i],m)));   // 豆苗キャッチの進みと、ステージごとの星と最高点
   o.tant.top=o.tant.top.map((_,i)=>Array.isArray(d.tant?.top?.[i])?d.tant.top[i].filter(v=>Number.isFinite(v)&&v>0).map(v=>Math.min(99999,Math.round(v))).sort((a,b)=>b-a).slice(0,5):[]);for(const k of ['mean','one'])o.tant[k]=num(d.tant?.[k],9999);o.best.tant=Math.max(0,...o.tant.top.flat());   // グランプリのコースごとの上位5回と、記録会の平均誤差（mean、ミリ秒。0は記録なし）、いちばん小さい誤差（one、ミリ秒に1を足した値）
+  if(Number.isFinite(d.coin))o.coin=Math.floor(num(d.coin,COIN.max));for(const k in o.race)o.race[k]=Math.floor(num(d.race?.[k],COIN.max));   // コインと、レースの数、当たった数、1回でいちばん増えた枚数
   if(typeof d.today?.date==='string'){o.today.date=d.today.date;for(const k of ['pair','silver','gray']){o.today.gain[k]=num(d.today.gain?.[k],CFG.bond.cap);o.today.stroke[k]=!!d.today.stroke?.[k]}o.today.clean=!!d.today.clean}
   if(Array.isArray(d.mess))o.mess=d.mess.slice(0,40).filter(m=>Array.isArray(m)&&m.length===3&&m.every(Number.isFinite)).map(([x,z,r])=>[clamp(Math.round(x),-160,160),clamp(Math.round(z),-110,110),clamp(Math.round(r),0,62)]);
   o.cleaned=num(d.cleaned,Date.now());
@@ -108,7 +109,7 @@ const C=buildCage(scene),B={silver:new Bird('silver',scene),gray:new Bird('gray'
 // 時間帯の光：昼、夕方、夜
 const SKY={day:{sun:'#fff0dc',i:1.5,room:'#ffffff',ex:1,env:1},eve:{sun:'#ffb877',i:1.55,room:'#f2bd8d',ex:.95,env:.72},night:{sun:'#9fb4ea',i:.6,room:'#303858',ex:.95,env:.24},dream:{sun:'#ffe4cc',i:1.45,room:'#ffffff',ex:1,env:.95}};
 const mood={i:1.5,ex:1,env:1,sun:lin('#fff0dc'),room:new THREE.Color('#ffffff')};
-function sky(k){const h=new Date().getHours(),s=SKY[film?film.sky:tant?tant.show?'tshow':'t'+tant.look:bean?'b'+bean.look:walk?walk.sky:dream?'dream':cl?'day':isNight()?'night':S.mode==='auto'&&h>=16?'eve':'day'];
+function sky(k){const h=new Date().getHours(),s=SKY[race?'r'+race.look:film?film.sky:tant?tant.show?'tshow':'t'+tant.look:bean?'b'+bean.look:walk?walk.sky:dream?'dream':cl?'day':isNight()?'night':S.mode==='auto'&&h>=16?'eve':'day'];
   for(const q of ['i','ex','env'])mood[q]=mixN(mood[q],s[q],k);mood.sun.lerp(lin(s.sun),k);mood.room.lerp(new THREE.Color(s.room),k);
   sun.intensity=mood.i;sun.color.copy(mood.sun);R.toneMappingExposure=mood.ex;C.room.color.copy(mood.room);
   if(Math.abs(envNow-mood.env)>.004){envNow=mood.env;for(const m of mats)m.envMapIntensity=m.userData.e*envNow}}
@@ -121,7 +122,7 @@ function camera(dt){
   if(near){c=V(0,0,0);for(const k of near.b)c.add(B[k].pos);c.divideScalar(near.b.length);c.y+=.5;if(near.b.length>1){c.x*=.6}d=fit(near.w||1.75,near.h||1.7)+Math.max(.3,c.z);c.x=clamp(c.x,-1.1,1.1)}
   if(view.fixed){c=view.fixed.c.clone();d=fit(view.fixed.w,view.fixed.h)+.6}
   const k=dt<0||calm.matches?1:1-Math.exp(-2.6*dt);view.c.lerp(c,k);view.d=mixN(view.d,d,k);view.up=mixN(view.up,near?.up||.045,k);
-  if(view.fixed?.flat){cam.position.set(c.x,c.y+(view.fixed.up||0)*d,d);cam.lookAt(c);return}
+  if(view.fixed?.flat){cam.position.set(c.x+(view.fixed.side||0)*d,c.y+(view.fixed.up||0)*d,d);cam.lookAt(c);return}
   cam.position.set(view.c.x*.86,view.c.y+view.d*view.up,view.d+view.c.z*.4);cam.lookAt(view.c.x,view.c.y,view.c.z)}
 let ratio=Math.min(devicePixelRatio||1,2.5);
 function size(){const m=$('main'),w=m.clientWidth,h=m.clientHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(-1)}
@@ -231,7 +232,7 @@ const CARE={
     const at=async(k,d)=>{await W[k](d);const a=A[k];a.spot={id:'c',on:seed?'f':'a',x:P[k].x,y:P[k].y,z:P[k].z};await a.leap(W[k],a.spot,true);a.set({yaw:(k==='silver'?1:-1)*(seed?1.57:1.25)});await W[k](.35);
       if(!hungry.includes(k)){a.set({hy:k==='silver'?-1:1});voice(k,'chi');return}
       say(`${nm(k)}が${k===hungry[0]?'さっそく':'続いて'}食べています`);for(let i=0;i<5;i++)await peck(a,W[k],1,seed?{tilt:.55,hp:1}:{tilt:.12,hp:.12+.1*(i%3)})};
-    await both(at(lead,.5),at(who[1],1.7));for(const k of hungry){give(k,CFG.effect[kind]);grow(k,CFG.bond.eat.own)}if(hungry.length===2)grow('pair',CFG.bond.eat.pair);save();
+    await both(at(lead,.5),at(who[1],1.7));for(const k of hungry){give(k,CFG.effect[kind]);grow(k,CFG.bond.eat.own)}if(hungry.length===2)grow('pair',CFG.bond.eat.pair);coin(hungry.length*COIN.eat||COIN.little);save();
     say(!hungry.length?'2羽ともおなかがいっぱいです':hungry.length===2?'2羽とも満足そうです':`${nm(hungry[0])}は満足そうです。${nm(A[hungry[0]].o.k)}はもういらないようです`);
     for(const k of hungry)A[k].set({fluff:.8,hy:0,hp:0,yaw:0});await w(1.8)},
   bath:async(w,w2)=>{const who=['silver','gray'].filter(k=>S.birds[k].clean<CFG.full),W={silver:w,gray:w2};show(C.tub,true);view.care={b:['silver','gray'],w:2.5,h:2.3,up:.36};say('水浴びの用意ができました');
@@ -241,14 +242,14 @@ const CARE={
       a.spot={id:'c',on:'f',x,y:.1,z:.66};await a.leap(q,a.spot,true);splash(a.b.pos,sv?34:14);a.set({wet:1,yaw:sv?.5:-.5});say(sv?`${nm(k)}が勢いよく飛び込みました`:`${nm(k)}も入りました`);await q(.4);
       for(let i=0;i<(sv?6:4);i++){a.set({hp:1.1,tilt:.35,crouch:1,open:.35});a.b.shake=.8;splash(a.b.pos,sv?16:7);await q(.5);a.set({hp:-.2,tilt:-.05,crouch:.3,open:.15});a.b.shake=.25;await q(.38)}
       a.b.shake=0;a.calm();a.set({wet:1});a.spot=spot(sv?'a1':'a2');await a.leap(q,a.spot,true);a.set({yaw:0});a.b.shake=1;sfx('shake',a.k);splash(a.b.pos,12);await q(.9);a.b.shake=0;a.set({wet:0,fluff:1.3,shut:.7})};
-    await both(wash('silver'),wash('gray'));for(const k of who)give(k,CFG.effect.bath);if(who.length===2)grow('pair',CFG.bond.bath.pair);save();show(C.tub,false);
+    await both(wash('silver'),wash('gray'));for(const k of who)give(k,CFG.effect.bath);if(who.length===2)grow('pair',CFG.bond.bath.pair);coin(who.length*COIN.bath||COIN.little);save();show(C.tub,false);
     say(!who.length?'2羽とも、今は入りたくないようです':'ふっくら、きれいになりました');await w(2.4)},
   hand:k=>async(w,w2)=>{const a=A[k],q=k==='silver'?w:w2,sv=k==='silver',tip=V(-.1,1.55,1.5);
     C.hand.position.copy(tip);show(C.hand,true);say(`${nm(k)}に手を差し出しました`);view.care={b:[k],w:2,h:2};await q(.9);
-    if(S.birds[k].mood>=CFG.full){a.set({hy:sv?-1.2:1.2});say(`${nm(k)}は、今はそこにいたいようです`);voice(k,'kyuru');await q(2);return}
+    if(S.birds[k].mood>=CFG.full){a.set({hy:sv?-1.2:1.2});say(`${nm(k)}は、今はそこにいたいようです`);coin(COIN.little);save();voice(k,'kyuru');await q(2);return}
     const lv=S.birds[k].bond;if(!sv&&lv<50){a.set({yaw:0,hr:.4});say(`${nm(k)}は少し迷っています`);await q(1.1);a.set({hr:-.35});await q(.9)}
     a.spot={id:'c',on:'h',x:tip.x+.22,y:tip.y+.085,z:tip.z};await a.leap(q,a.spot,true);view.care={b:[k],w:1.5,h:1.5};a.set({yaw:-.25,hy:.1});say(sv?`${nm(k)}がすぐに飛び乗りました`:`${nm(k)}がそっと乗りました`);voice(k,sv?'pi':'chi');await q(1.3);
-    give(k,CFG.effect.hand);grow(k,CFG.bond.hand.own);save();a.set({hr:.35});await q(.9);
+    give(k,CFG.effect.hand);grow(k,CFG.bond.hand.own);coin(COIN.hand);save();a.set({hr:.35});await q(.9);
     const o=a.o,ow=sv?w2:w,join=S.birds[o.k].bond>=50;
     if(join){o.spot={id:'c',on:'h',x:tip.x+.8,y:tip.y+.09,z:tip.z};view.care={b:['silver','gray'],w:2.1,h:1.8};await o.leap(ow,o.spot,true);o.set({yaw:-.4});say(`${nm(o.k)}も自分から乗ってきました`);await q(1.5)}
     if(sv){a.set({hr:0});say('指を軽くつついています');await peck(a,q,3,{tilt:.35,hp:1.2})}
@@ -265,7 +266,7 @@ function touch(k){
     else{voice(k,'yobu');a.set({hr:-.42});say(`${nm(k)}がじっと見ています`);await w(2.2)}view.care=null;a.live()})())}
 function stroke(k){
   if(busy||isNight()||!A[k].on)return;const a=A[k],w=a.tools();a.calm();view.care={b:[k]};
-  guard((async()=>{a.set({yaw:0,shut:1,fluff:1.2,hp:.25,hr:.15});say(`${nm(k)}は気持ちよさそうに目を閉じました`);voice(k,'ku');if(!today().stroke[k]){S.today.stroke[k]=true;grow(k,CFG.bond.stroke.own);save()}await w(3);view.care=null;a.live();reveal()})())}
+  guard((async()=>{a.set({yaw:0,shut:1,fluff:1.2,hp:.25,hr:.15});say(`${nm(k)}は気持ちよさそうに目を閉じました`);voice(k,'ku');if(!today().stroke[k]){S.today.stroke[k]=true;grow(k,CFG.bond.stroke.own);coin(COIN.stroke);save()}await w(3);view.care=null;a.live();reveal()})())}
 function splash(p,n){sfx('splash');if(calm.matches)n=Math.ceil(n/3);for(const d of C.dl){if(n<=0)break;if(d.l>0)continue;n--;d.l=rnd(.5,1);d.p.set(p.x+rnd(-.2,.2),p.y+rnd(.2,.4),p.z+rnd(-.1,.2));d.v.set(rnd(-1.4,1.4),rnd(1.2,3.2),rnd(-.6,1.3))}}
 
 /* ===== 6. 毎フレームの更新 ===== */
@@ -273,7 +274,7 @@ const O=new THREE.Object3D();
 function step(dt){
   clock+=dt;for(let i=timers.length-1;i>=0;i--)if(timers[i].t<=clock){const t=timers.splice(i,1)[0];t.f()}
   swing.v+=(-9*swing.a-.55*swing.v)*dt;swing.a+=swing.v*dt;swing.a=clamp(swing.a,-.3,.3);C.swing.rotation.x=swing.a*.6;C.swing.updateMatrixWorld();
-  if(dream)dreamTick(dt);if(walk)walkTick(dt);if(bean)beanTick(dt);if(film)filmTick(dt);if(tant)tantTick(dt);gameMsg();if(cl)cleanTick(dt);messTick(dt);
+  if(dream)dreamTick(dt);if(walk)walkTick(dt);if(bean)beanTick(dt);if(film)filmTick(dt);if(tant)tantTick(dt);if(race)raceTick(dt);gameMsg();if(cl)cleanTick(dt);messTick(dt);
   for(const a of ACT2){const b=a.b,m=a.move;
     if(m){m.t=Math.min(m.T,m.t+dt);const t=m.t/m.T,e=m.fly?sstep(0,1,t)*.6+t*.4:t;b.pos.lerpVectors(m.p0,m.p1,e);b.pos.y+=Math.sin(Math.PI*t)*m.h;if(m.fly)b.pos.z+=Math.sin(Math.PI*t)*.22;b.air=Math.min(1,Math.sin(Math.PI*t)*3)*(m.fly?1:.4);if(m.fly){b.flap+=dt*70;if(t>.72)a.set({tilt:-.25,hp:.1})}}
     else if(a.on==='s'){const x=b.pos.x-.74,L=CAGE.H-(2.42-.02+.32*Math.pow(Math.abs(x)/.6,3)),r=swing.a*.6;b.pos.y=CAGE.H-L*Math.cos(r);b.pos.z=.1-L*Math.sin(r)}
@@ -281,7 +282,7 @@ function step(dt){
   for(const p of C.props){const u=p.userData;u.k=clamp(u.k+(u.on?dt*2.6:-dt*3.4));const e=1-Math.pow(1-u.k,3);p.visible=u.k>0;if(p===C.hand)p.position.x=-.1+(1-e)*3.4;else{p.scale.set(e,e,e*(p===C.tub?.72:1));if(!e)p.visible=false}}
   C.dl.forEach((d,i)=>{if(d.l>0){d.l-=dt;d.v.y-=9*dt;d.p.addScaledVector(d.v,dt)}O.position.copy(d.p);O.scale.setScalar(d.l>0?1:0);O.updateMatrix();C.drops.setMatrixAt(i,O.matrix)});C.drops.instanceMatrix.needsUpdate=true;
   if(C.tub.visible){C.water.position.y=.215+Math.sin(clock*9)*.004}
-  sky(1-Math.exp(-(dream||walk||bean||tant||film||cl?9:1.6)*dt));fcam?applyFcam():cl?cutCam(cl.t):camera(dt);placeBubble();soundTick();
+  sky(1-Math.exp(-(dream||walk||bean||tant||race||film||cl?9:1.6)*dt));fcam?applyFcam():cl?cutCam(cl.t):camera(dt);placeBubble();soundTick();
 }
 const draw=()=>{if(cl&&cl.t>11.3&&cl.t<22)mirror();if(POST.on)POST.render();else R.render(scene,cam)};
 // 重い端末では、解像度と羽毛の層を減らして滑らかさを保つ

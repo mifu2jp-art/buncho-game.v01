@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>文鳥育成ゲーム 試作</title>
-<meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、2羽で好物を受け止める「豆苗キャッチ」、ルーレットで選んだ短いゲームの合計点を競う「文鳥グランプリ」で仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
+<meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、2羽で好物を受け止める「豆苗キャッチ」、ルーレットで選んだ短いゲームの合計点を競う「文鳥グランプリ」、お世話で稼いだコインで6羽の着順を予想する「文鳥レース」で仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f3e9d9">
 <link rel="manifest" href="manifest.webmanifest">
@@ -131,6 +131,18 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 .tshut #tkeys button{width:150px;height:84px}.prix:has(#tphoto.on) #msg,.prix:has(#tsheet:not([hidden])) #msg{opacity:0;transition:none}
 .prix.ask #msg{bottom:auto;top:calc(var(--st) + 60px)}.prix.ask #choice{top:calc(var(--st) + 150px)}
 @media(prefers-reduced-motion:reduce){#tphoto.on,#tname.set,#taward.fin i,#fcap.on b{animation:none}}
+/* コインと文鳥レース */
+#coin{position:absolute;left:16px;top:calc(66px + env(safe-area-inset-top,0px));z-index:2;background:var(--cream);border-radius:14px;padding:3px 12px 3px 6px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 2px 0 #0003;font-variant-numeric:tabular-nums;pointer-events:none}.coin{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff1b0 0 12%,#f3c33c 42%,#cf9216);box-shadow:inset 0 0 0 2px #b67a00;flex:none}:is(.game,.cleaning) #coin{display:none}
+#coinUp{position:absolute;left:100%;margin-left:8px;color:#fff;background:var(--red);border-radius:10px;padding:0 9px;opacity:0;white-space:nowrap}#coinUp.on{animation:cup 2.2s ease-out}@keyframes cup{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+#rhud{display:none}.racing #rhud{display:flex;position:absolute;z-index:4;top:0;left:calc(var(--sl) + 12px);right:calc(var(--sr) + 12px);padding-top:calc(var(--st) + 10px);gap:8px;align-items:center}#rhud>div,#rhud>button{background:#fff8ece6;border-radius:14px;padding:0 13px;min-height:38px;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}#rhud [hidden],#rhud[hidden]{display:none}#rCoin{font-size:18px}#rLive{flex:1;min-width:0;max-width:520px}#rLive b{color:var(--red)}#rQ{margin-left:auto}#rmap{position:relative;flex:1;height:6px;border-radius:3px;background:#d9c5a8;margin:0 9px}#rmap i{position:absolute;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px;border-radius:50%;border:1.5px solid #6d5a4d;font:700 11px/14px sans-serif;text-align:center}#rmap .me{z-index:2;outline:3px solid #ffb300;transform:scale(1.2)}
+.racing footer{z-index:2}.racing #msg{top:calc(var(--st) + 56px)}
+#rbet{position:absolute;z-index:3;inset:calc(var(--st) + 52px) calc(var(--sr) + 12px) calc(var(--sb) + 8px) calc(var(--sl) + 12px);max-width:1100px;max-height:640px;margin:auto auto 0;display:flex;flex-direction:column;gap:7px}#rbet[hidden]{display:none}
+#rcards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}#rcards button{background:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;min-height:0;border-radius:14px}#rcards .c{display:grid;gap:1px;background:#fffdf8f2;border:3px solid #fffdf8;border-radius:12px;padding:5px 4px 3px;line-height:1.3;text-align:center;min-width:0}#rcards [aria-pressed=true] .c{border-color:var(--red);background:#fdeeee}#rcards .n{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}#rcards .n b{font-size:13px;letter-spacing:-.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rcards i,#rrank i{flex:none;font:700 12px/18px sans-serif;width:20px;height:20px;border-radius:50%;border:1px solid #6d5a4d;text-align:center}#rcards small{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;letter-spacing:-.03em}#rcards .m{color:var(--ink);font-weight:700}#rcards strong{font-size:18px;line-height:1.15;color:var(--red);font-variant-numeric:tabular-nums}
+#rbar{display:flex;gap:6px;align-items:center;justify-content:center}#rbar button{background:#fffdf8f2;border:2px solid #dccbb2;padding:0 11px;font-weight:700;font-size:14px;white-space:nowrap}#rbar>div{display:flex;gap:4px}#rbar>div[hidden],#rbar [hidden]{display:none}#rbar [aria-pressed=true]{border-color:var(--red);background:#fdeeee;color:var(--red-d)}#rbar button:disabled{opacity:.5;cursor:default}#rbar .go{display:grid;margin-left:4px;min-width:178px;background:var(--red);border-color:var(--red);color:#fff;place-content:center;font-size:15px;line-height:1.2}#rbar .go:disabled{opacity:.75}#rWin:empty{display:none}#rWin{background:#fff8ece6;border-radius:12px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+#rres{position:absolute;z-index:3;left:calc(var(--sl) + 16px);top:calc(var(--st) + 56px);bottom:calc(var(--sb) + 10px);width:min(400px,50%);max-height:430px;margin:auto 0;background:#fffaf0f2;border-radius:16px;padding:10px 16px;display:flex;flex-direction:column;justify-content:center;gap:6px}#rres[hidden]{display:none}#rrank{list-style:none;margin:0;padding:0;font-size:clamp(13px,3.7vmin,16px);font-weight:700}#rrank li{display:grid;grid-template-columns:2.2em 20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:1.5px 8px;border-radius:8px}#rrank li.me{background:#ffe48a}#rrank b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rrank span{font-variant-numeric:tabular-nums;color:var(--sub);font-size:.9em}#rpay{margin:0;text-align:center;font-weight:700;font-size:15px;line-height:1.35;word-break:auto-phrase}#rpay.hit{color:var(--red);font-size:16px}#rres>div{display:flex;gap:8px}#rres button{flex:1;background:#eadcc8;font-weight:700;font-size:15px;padding:0 6px}#rNext{order:2}#rres:not(.broke) #rNext,#rres.broke #rBack{background:var(--red)!important;color:#fff}
+.racing #ban{display:block;position:absolute;z-index:2;left:50%;top:36%;opacity:0;pointer-events:none;text-align:center;white-space:nowrap;font-size:46px;line-height:1.15;font-weight:800;color:#fffaf0;text-shadow:0 0 4px #7a1526,0 3px 12px #3a2418}
+@media(max-width:700px){#rbar button{padding:0 8px;font-size:13px}#rbar .go{min-width:150px}#rN{display:none!important}#rcards .c{padding-inline:1px}#rcards .n b{font-size:11px}#rcards .n i{width:17px;height:17px;line-height:15px;font-size:10px}}
+#acts{grid-template-columns:repeat(20,minmax(0,1fr))}#acts button{grid-column:span 5}#acts .g{grid-column:span 4;font-size:12px;padding:6px 0;letter-spacing:-.04em}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(9,minmax(0,1fr))}#acts button,#acts .g{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -138,6 +150,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <h1>文鳥育成ゲーム 試作</h1>
 <header><button id="bSound"></button><button id="bView"></button><button id="bStatus">ようす</button><button id="bSet">設定</button></header>
 <canvas id="stage" role="img" aria-label="鳥かごの中で過ごす2羽の文鳥"></canvas>
+<div id="coin"><i class="coin"></i><span id="coinN" aria-label="コイン"></span><b id="coinUp" aria-hidden="true"></b></div>
 <div id="bubble" hidden></div>
 <button id="dream" hidden>夢を見ています<small>のぞいてみる</small></button>
 <div id="dhud"><div>体力 <b id="hHp"></b></div><div><b id="hPt">0</b>点</div><button id="hQ">やめる</button><div id="hBoss" class="m" hidden>掃除機<span class="bar"><i id="hBossW"></i></span></div></div>
@@ -149,6 +162,9 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <div id="tphoto"><canvas width="450" height="300" aria-hidden="true"></canvas><p><b></b><span></span></p><i></i><canvas id="truler" width="450" height="70" aria-hidden="true"></canvas></div>
 <section id="tsheet" hidden><b></b><span></span><div></div><small>画面を押すと、次へ進みます</small></section></div>
 <div id="film"></div><div id="fcap" aria-hidden="true"><b></b></div><div id="fcurtain"></div><button id="cQ" class="cq">とばす</button>
+<div id="rhud"><div id="rN"></div><div><i class="coin"></i><b id="rCoin"></b></div><div id="rLive" hidden><b id="rLeft"></b><span id="rmap" aria-hidden="true"><i style="background:#f7f4ec;color:#33251d">1</i><i style="background:#2b2a30;color:#fff">2</i><i style="background:#d3122f;color:#fff">3</i><i style="background:#2563c9;color:#fff">4</i><i style="background:#f2c21d;color:#33251d">5</i><i style="background:#2f9442;color:#fff">6</i></span><span id="rTop"></span></div><button id="rQ">やめる</button></div>
+<section id="rbet" hidden aria-label="応援する文鳥を選ぶ"><div id="rcards"></div><div id="rbar"><div id="rkind"><button data-k="win">1着</button><button data-k="place">3着まで</button></div><div id="rchip"><button data-v="10">10</button><button data-v="50">50</button><button data-v="100">100</button><button data-v="all">ぜんぶ</button></div><span id="rWin"></span><button id="rCare" hidden>お世話で稼ぐ</button><button id="rGo" class="go"></button></div></section>
+<section id="rres" hidden aria-label="レースの結果"><ol id="rrank"></ol><p id="rpay" aria-live="polite"></p><div><button id="rBack"></button><button id="rNext"></button></div></section>
 <div id="veil"></div>
 <button class="sr" data-touch="silver"></button><button class="sr" data-touch="gray"></button>
 <p id="fail" hidden>この端末では立体の表示を始められませんでした。別のブラウザか、最新版のブラウザで開いてください。</p>
@@ -164,6 +180,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <button class="g" data-g="walk"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24v-7h9v7zM11 24V12h8v12zM19 24v-9h9v9z" fill="#5b7f4a"/><path d="M4 11C7 2 12 2 14 8" stroke="#c2152f" stroke-width="2.4" fill="none" stroke-dasharray="3 2.6" stroke-linecap="round"/></svg>さんぽ道</button>
 <button class="g" data-g="bean"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M15 25V9" stroke="#86b94a" stroke-width="2.6" stroke-linecap="round"/><path d="M15 12C9 13 5 10 4 5c6-1 10 1 11 7zM15 9c0-6 4-8 10-8 0 6-4 9-10 8z" fill="#4f9a34"/><path d="M15 19c4 1 7-1 8-4-4-1-7 0-8 4z" fill="#79bf48"/></svg>豆苗</button>
 <button class="g" data-g="tant"><svg viewBox="0 0 30 26" aria-hidden="true"><circle cx="15" cy="14" r="11" fill="#d6a746"/><circle cx="15" cy="14" r="9" fill="#fff8ec"/><path d="M15 14V5a9 9 0 0 1 7.8 4.5zM15 14l7.8 4.5A9 9 0 0 1 15 23zM15 14l-7.8 4.5a9 9 0 0 1 0-9z" fill="#c2152f"/><circle cx="15" cy="14" r="2.4" fill="#d6a746"/><path d="M12 0h6l-3 6z" fill="#33251d"/></svg>グランプリ</button>
+<button class="g" data-g="race"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M5 2v23" stroke="#6b4a33" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3h20l-4 6 4 6H6z" fill="#fffdf8" stroke="#33251d"/><path d="M6 3h5v4h5V3h5v4h2.600L22 9l1.400 2H21v4h-5v-4h-5v4H6v-4h5V7H6z" fill="#33251d"/></svg>レース</button>
 </div>
 <div class="bar" id="cWrap"><i id="cBar"></i></div>
 <div class="acts" id="choice" hidden></div>
@@ -197,6 +214,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <script src="js/bird.js"></script>
 <script src="js/cage.js"></script>
 <script>window.addEventListener('error',()=>{if(!window.__ready)document.querySelector('#fail').hidden=false})</script>
+<script src="js/race.js"></script>
 <script src="js/game.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/dream.js"></script>
@@ -209,6 +227,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <script src="js/tant-games.js"></script>
 <script src="js/show.js"></script>
 <script src="js/film.js"></script>
+<script src="js/race-view.js"></script>
 <script src="js/cleanup.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/app.js"></script>
