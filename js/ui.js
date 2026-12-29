@@ -59,9 +59,9 @@ const GAMES={
     how:()=>mouse()?`${nm('silver')}はAとD、Wで跳びます。${nm('gray')}は左右の矢印、上で跳びます`:`左半分で${nm('silver')}、右半分で${nm('gray')}を動かします。軽くたたくか、上へはらうと跳びます`,
     stage:beanStage,play:o=>playBean(o.lv),key:'bean',end:(r,o)=>o.lv===3?`${r.time}秒間、受け止め続けました（最大${r.chain}回つづけて）`:r.win?`ごちそうさまでした ${'★'.repeat(r.star)+'☆'.repeat(3-r.star)}（最大${r.chain}回つづけて）`:'2羽とも、ひと休みです',
     done:(r,o)=>{S.bean.best[o.lv]=Math.max(S.bean.best[o.lv],r.score);if(r.win){S.bean.clear=Math.max(S.bean.clear,o.lv+1);S.bean.star[o.lv]=Math.max(S.bean.star[o.lv],r.star)}}},
-  tant:{name:'文鳥探偵団',about:'2羽が探偵になり、短いゲームをこなして、消えたおやつの犯人を追います。',levels:()=>TANT.cases.map((c,i)=>({t:c.tag,s:c.rec?S.tant.mean?`平均 ${secs(S.tant.mean)}秒`:'10枚の平均誤差':'★'.repeat(S.tant.star[i])+'☆'.repeat(3-S.tant.star[i]),off:!c.rec&&i>S.tant.clear})),best:()=>S.best.tant?`最高 ${S.best.tant}点`:'',how:()=>'',
-    stage:tantStage,play:o=>playTant(o.lv),key:'tant',end:(r,o)=>r.rec?`平均誤差 ${secs(r.mean)}秒${r.newMean?'（最小記録）':''}、写った写真は${r.ok}枚でした`:r.win?`「${TANT.cases[o.lv].name}」を解決しました ${'★'.repeat(r.star)+'☆'.repeat(3-r.star)}`:`犯人に逃げられました。手がかりは${r.got}つ見つけています`,
-    done:(r,o)=>{const t=S.tant;if(r.win){t.clear=Math.max(t.clear,o.lv+1);t.star[o.lv]=Math.max(t.star[o.lv],r.star)}if(r.rec){if(!t.mean||r.mean<t.mean)t.mean=Math.max(.1,r.mean);if(r.best!==null&&(!t.one||r.best+1<t.one))t.one=r.best+1}}},
+  tant:{name:'文鳥グランプリ',about:'ルーレットで選んだ短いゲームに6回挑み、合計点を競います。先へ進むほど難しくなり、最終戦は得点が2倍です。',film:playFilm,levels:()=>TANT.courses.map((c,i)=>({t:c.name,s:c.rec?S.tant.mean?`平均 ${secs(S.tant.mean)}秒`:'シャッター10枚':S.tant.top[i].length?`最高 ${S.tant.top[i][0]}点`:'記録なし'})),best:()=>'',how:()=>'',
+    stage:tantStage,play:o=>playTant(o.lv),key:'tant',top:o=>o.lv<3?S.tant.top[o.lv][0]||0:Infinity,end:(r,o)=>r.rec?`平均誤差 ${secs(r.mean)}秒${r.newMean?'（最小記録）':''}、写った写真は${r.ok}枚でした`:`「${TANT.courses[o.lv].name}」コースは${TANT.medal[r.medal][1]}です`,
+    done:(r,o)=>{const t=S.tant;if(r.rec){if(!t.mean||r.mean<t.mean)t.mean=Math.max(.1,r.mean);if(r.best!==null&&(!t.one||r.best+1<t.one))t.one=r.best+1}else if(r.score)t.top[o.lv]=[...t.top[o.lv],r.score].sort((a,b)=>b-a).slice(0,TANT.keep)}},
   dream:{name:'夢の冒険',about:'空を飛び、種を撃って進むシューティングです。最後に掃除機が待っています。',birds:['速く連射する','丈夫で一発が重い'],levels:depth(DREAMS.depth),best:()=>S.best.dream?`最高 ${S.best.dream}点`:'',how:()=>mouse()?'ドラッグか矢印キーで飛びます。種は自動で撃ちます':'左のスティックか、空をなぞって飛びます。種は自動で撃ちます',
     stage:dreamStage,play:o=>playDream(o.who,o.lv),key:'dream',end:r=>r.win?'掃除機を止めて、よい夢になりました':r.boss?`目が覚めました。掃除機はあと${Math.ceil((1-r.left)*100)}%でした`:'目が覚めました'},
   walk:{name:'夢のさんぽ道',about:'跳んで羽ばたいて、2羽の巣を目指すジャンプアクションです。',birds:['足が速い','体力が1多い'],levels:()=>STAGES.map((q,i)=>({t:q.name,s:`羽 ${[1,2,4].filter(b=>S.road.got[i]&b).length}/3`,off:i>S.road.clear})),best:()=>S.best.walk?`最高 ${S.best.walk}点`:'',how:o=>`「${STAGES[o.lv].name}」${o.from?'の途中から':''}。${mouse()?'矢印キーで歩き、スペースで跳びます。':''}空中でもう一度押すと羽ばたきます`,
@@ -73,16 +73,16 @@ const GAMES={
 // 前に選んだ鳥と難しさは端末ごとに覚えておき、次からはすぐ始められるようにする
 const LAST='bunchou-ikusei-last';let last0={};try{last0=JSON.parse(localStorage.getItem(LAST))||{}}catch{}
 function prep(id){return new Promise(ok=>{const G=GAMES[id],m=last0[id]||{},lv=G.levels?.()||[],o={who:m.who==='gray'?'gray':'silver',lv:lv[m.lv]&&!lv[m.lv].off?m.lv:0};
-  $('#pT').textContent=G.name;$('#pA').textContent=G.about;$('#pR').textContent=G.best();$('#pH').hidden=!turned;$('#pL span').textContent=id==='tant'?'事件':id==='walk'||id==='bean'?'ステージ':'難しさ';
+  $('#pT').textContent=G.name;$('#pA').textContent=G.about;$('#pR').textContent=G.best();$('#pH').hidden=!turned;$('#pL span').textContent=id==='tant'?'コース':id==='walk'||id==='bean'?'ステージ':'難しさ';
   const row=(el,list,k)=>{const e=$(el);e.hidden=!list.length;const w=e.querySelector('div');w.replaceChildren();for(const q of list){const b=document.createElement('button');b.type='button';b.disabled=!!q.off;const s=document.createElement('small');s.textContent=q.off?'前をクリアすると選べます':q.s||'';b.append(q.t,...(s.textContent?[s]:[]));b.setAttribute('aria-pressed',o[k]===q.v);b.onclick=()=>{o[k]=q.v;for(const x of w.children)x.setAttribute('aria-pressed',x===b)};w.append(b)}};
   row('#pB',G.birds?['silver','gray'].map((k,i)=>({t:nm(k),s:G.birds[i],v:k})):[],'who');row('#pL',lv.map((q,i)=>({...q,v:i})),'lv');
   const end=v=>{$('#prep').hidden=true;$('#pGo').onclick=$('#pX').onclick=null;if(v){last0[id]={who:o.who,lv:o.lv};try{localStorage.setItem(LAST,JSON.stringify(last0))}catch{}}ok(v)};$('#pGo').onclick=()=>end(o);$('#pX').onclick=()=>end(null);$('#prep').hidden=false;$('#pGo').focus({preventScroll:true})})}
 const GAME=id=>async()=>{const G=GAMES[id],was=ACT2.map(a=>a.spot);let staged=false;for(const a of ACT2){a.on=null;a.move=null}
-  try{say('');gameMode(true);let o=await prep(id);if(!o)return;
+  try{say('');gameMode(true);if(G.film){G.stage(true);staged=true;await G.film();if(!film)return}let o=await prep(id);if(!o)return;
     for(;;){fade();if(!staged){G.stage(true);staged=true}say(G.how(o));const r=await G.play(o);if(document.pointerLockElement)document.exitPointerLock();if(!r)break;
-      for(const k in B)give(k,{mood:r.effect.mood});const up=grow('pair',r.effect.pair),best=r.score>S.best[G.key];if(best)S.best[G.key]=r.score;if(r.rec)r.newMean=!S.tant.mean||r.mean<S.tant.mean;if(r.win)G.won?.(r,o);G.done?.(r,o);save();
-      say(`${G.end(r,o)}。${id==='rope'?best?'最高記録です。':'':`${r.score}点${best?'（最高記録）':''}。`}${up?`2羽の仲 +${up}`:S.pair>=100?'2羽の仲は最高です':'今日の2羽の仲は、もう十分に深まりました'}`);
-      const next=r.win&&G.levels&&o.lv+1<G.levels().length,n=await ask([...(next?[[id==='bean'?'次へ':id==='tant'?o.lv===2?'記録会へ':'次の事件へ':id==='walk'?'次の夢へ':'深い夢へ','next']]:[]),...(r.save&&!r.win?[['途中から','save']]:[]),[r.save&&!r.win?'最初から':'もう一度','again'],...(G.levels?[['選びなおす','prep']]:[])],'かごにもどる');
+      for(const k in B)give(k,{mood:r.effect.mood});const up=grow('pair',r.effect.pair),best=r.score>(G.top?.(o)??S.best[G.key]);if(r.score>S.best[G.key]&&!r.rec)S.best[G.key]=r.score;if(r.rec)r.newMean=!S.tant.mean||r.mean<S.tant.mean;if(r.win)G.won?.(r,o);G.done?.(r,o);save();
+      say(`${G.end(r,o)}。${r.rec?'':id==='rope'?best?'最高記録です。':'':`${r.score}点${best?'（最高記録）':''}。`}${up?`2羽の仲 +${up}`:S.pair>=100?'2羽の仲は最高です':'今日の2羽の仲は、もう十分に深まりました'}`);
+      const next=r.win&&G.levels&&o.lv+1<G.levels().length,n=await ask([...(next?[[id==='bean'?'次へ':id==='tant'?o.lv===2?'記録会へ':`${TANT.courses[o.lv+1].name}へ`:id==='walk'?'次の夢へ':'深い夢へ','next']]:[]),...(r.save&&!r.win?[['途中から','save']]:[]),[r.save&&!r.win?'最初から':'もう一度','again'],...(G.levels?[['選びなおす','prep']]:[])],'かごにもどる');
       if(!n)break;if(n==='next')o={...o,lv:o.lv+1,from:null};if(n==='again')o={...o,from:null};if(n==='save')o={...o,from:r.save};if(n==='prep'){say('');const q=await prep(id);if(!q)break;o=q}}}
   finally{fade();rope=dream=walk=fps=bean=tant=null;$('#pad').hidden=true;if(staged)G.stage(false);gameMode(false);home(was,staged?id==='rope'||id==='bean'||id==='tant'&&!isNight()?'かごにもどりました':'2羽が目を覚ましました':'');if(!staged)say('2羽がかごの中で過ごしています');sky(1);camera(-1)}};
 // 画面の上のスティック。触った所が中心になる。f(x,y) は右と上が正、-1〜1
@@ -92,8 +92,9 @@ function stick(sel,f){const z=$(sel),b=z.querySelector('i'),k=b.querySelector('b
   z.onpointermove=e=>{if(e.pointerId!==id)return;const p=loc(e);let x=(p.x-c.x)/46,y=(c.y-p.y)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}set(x,y)};
   z.onpointerup=z.onpointercancel=e=>{if(e.pointerId===id)off()};z.oncontextmenu=e=>e.preventDefault();return off}
 stick('#dStick',(x,y)=>{if(dream){dream.rule.key.x=x;dream.rule.key.y=y}});
-$('#cQ').onclick=()=>cl&&!cl.end&&(cl.end=true,cl.done());
+$('#cQ').onclick=()=>film?film.stop?.():cl&&!cl.end&&(cl.end=true,cl.done());
 $('#dream').onclick=()=>{if(busy)return;say('どの夢をのぞきますか？');choose([['夢の冒険',GAME('dream')],['さんぽ道',GAME('walk')],['たね撃ち',GAME('fps')]])};
+$('#fcurtain').onclick=null;$('#film').onclick=()=>film?.stop?.();addEventListener('keydown',e=>{if(film&&!film.idle&&!e.repeat&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();film.stop?.()}});
 $('#wQ').onclick=()=>walk&&!walk.stop&&walk.quit();
 // 夢のさんぽ道の操作。指をすべらせても左右が切り替わり、2本の指で同時に押せる
 const walkKeys=(()=>{const hold=new Map(),W=()=>walk&&!walk.stop?walk.rule:null,KK={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'j',ArrowUp:'j',w:'j',z:'j'};
