@@ -114,7 +114,7 @@ function buildDream(){
     for(let i=0;i<620;i++){const a=Math.random()*6.283,r=30+Math.random()*32,l=8+Math.random()*13,b=a+(Math.random()-.5)*1.5,v=95+Math.random()*115|0;c.strokeStyle=`rgba(${v},${v-8},${v+16},.55)`;c.lineWidth=1.3;c.beginPath();c.moveTo(80+Math.cos(a)*r,80+Math.sin(a)*r);c.quadraticCurveTo(80+Math.cos(a)*(r+l*.6),80+Math.sin(a)*(r+l*.6),80+Math.cos(a)*r+Math.cos(b)*l,80+Math.sin(a)*r+Math.sin(b)*l);c.stroke()}
     for(const x of [54,88]){c.fillStyle='#fff';c.beginPath();c.ellipse(x,76,11,13,0,0,7);c.fill();c.fillStyle='#2a2034';c.beginPath();c.arc(x-3,79,6,0,7);c.fill()}
     c.strokeStyle='#2a2034';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(42,58);c.lineTo(62,65);c.moveTo(100,58);c.lineTo(81,65);c.stroke()});
-  const dust=new Swarm(new THREE.PlaneGeometry(1,1),basic({map:fluff,transparent:true,alphaTest:.12}),40,g);
+  const dust=new Swarm(new THREE.PlaneGeometry(1,1),basic({map:fluff,transparent:true,alphaTest:.12,side:THREE.DoubleSide}),40,g);
   // 種の弾、敵の弾（赤いふちと白い芯で、どの背景でも見分けられるようにする）、金の種
   const seedG=new THREE.SphereGeometry(.09,12,8),shot=new Swarm(seedG,basic({color:new THREE.Color('#ffe98f')}),160,g),shot2=new Swarm(seedG,basic({color:new THREE.Color('#d8f0ff')}),60,g);
   const ballR=new Swarm(new THREE.CircleGeometry(1,20),basic({color:new THREE.Color('#d3143f')}),150,g),ballW=new Swarm(new THREE.CircleGeometry(.58,16),basic({color:new THREE.Color('#fff3f0')}),150,g);
