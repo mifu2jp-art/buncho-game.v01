@@ -128,7 +128,7 @@ function raceBet(q){const c=q.card,b=q.bet,broke=S.coin<RACE.min;$('#rbet').hidd
   $('#rCare').onclick=()=>q.out(true);$('#rGo').onclick=()=>raceStart(q);upd()}
 function raceStart(q){if(q.st!=='bet')return;const c=q.card,b=q.bet,n=S.coin<RACE.min||b.who===null?0:b.n;
   // 結果は出走の時点で決まるので、ここで精算して保存する。途中で画面を閉じても、賭けたコインがどちらつかずにならない
-  q.res=raceEnd(c.seed,c.d,c.cond);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;S.coin=clamp(S.coin-n+q.pay,0,COIN.max);S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
+  q.res=raceEnd(c.seed,c.d,c.cond);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;S.coin=clamp(S.coin-n+q.pay,0,COIN.max);S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);tire();save();q.runs++;
   q.show=q.from-n;$('#rbet').hidden=true;q.u=new RaceRule(c.seed,c.d,c.cond);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=raceClose(q);q.judge=null;q.nose=RS.birds.map(noseOf);
   const T=RS;const lay=(o,s)=>{const p=OV.at(s);o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(p.nx,p.nz)};T.tw.forEach((t,i)=>{t.userData.on=i<q.u.tw.length;if(t.userData.on)lay(t,q.u.tw[i]-c.d)});lay(T.gate,-c.d);T.pod.position.set(PX,0,PZ);q.mark=-1;fade();sfx('fanfare');say('6羽がゲートに入りました')}
 const RSAY={snack:n=>`${n}が道のたねを食べています`,trip:n=>`${n}が小枝につまずきました`,spurt:n=>`${n}が追い上げてきました`,lead:n=>`${n}が先頭に立ちました`};

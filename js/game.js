@@ -4,6 +4,7 @@ const CFG={
   decay:{food:6,clean:3,mood:5},            // 1時間あたりの減り
   floor:20, full:90, low:40,                // 下限、断る基準、吹き出しを出す基準
   effect:{seed:{food:40},leaf:{food:15,mood:10},bath:{clean:60,mood:10},hand:{mood:20}},
+  play:{food:2},                            // ミニゲームを1回遊ぶと2羽とも減る量（下限より下がらない）
   // 自由行動の選ばれやすさ（数が大きいほど多い）と、行動の間に休む秒数
   life:{silver:{move:5,look:3,preen:2.5,eat:1.6,drink:1.2,swing:1.6,floor:1.6,visit:2.6,doze:.8,stretch:1},
         gray:  {move:2.6,look:3,preen:3.5,eat:1.8,drink:1.2,swing:1,floor:1.2,visit:1.4,doze:2.2,stretch:1}},
@@ -225,6 +226,8 @@ function clear(){for(const p of C.props)show(p,false);for(const k in B)B[k].want
 async function care(fn){if(busy)return;busy=true;lock();const w=A.silver.tools(),w2=A.gray.tools();for(const a of ACT2)a.calm();
   await guard(fn(w,w2));busy=false;clear();lock();refresh();resume();reveal()}
 const give=(k,e)=>{for(const s in e)S.birds[k][s]=Math.min(100,S.birds[k][s]+e[s])};
+// ミニゲームを1回終えるごとに呼ぶ。2羽のおなかが減り、実際に減ったら true を返す
+const tire=()=>{let cut=false;for(const b of Object.values(S.birds))for(const s in CFG.play)if(b[s]>CFG.floor){b[s]=Math.max(CFG.floor,b[s]-CFG.play[s]);cut=true}return cut};
 const both=(...f)=>Promise.all(f);
 const CARE={
   eat:kind=>async(w,w2)=>{const seed=kind==='seed',W={silver:w,gray:w2},lead=seed?'silver':'gray',who=[lead,A[lead].o.k],hungry=who.filter(k=>S.birds[k].food<CFG.full);
