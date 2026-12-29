@@ -117,6 +117,9 @@ const FX={
   swish:Object.assign((s,t)=>s.noise(t,900,1,.16,{a:.05,d:.13,f2:1900}),{gap:.06}),
   fit:(s,t)=>{s.tone(t,[[0,1700],[.03,1200]],.12,{d:.05});mel(s,t+.05,[84,91],.06,.12)},
   click:(s,t)=>{s.noise(t,2600,3,.25,{a:.001,d:.018});s.tone(t,[[0,700],[.01,400]],.09,{type:'square',d:.015})},
+  beat:(s,t)=>{for(const [d,v] of [[0,.5],[.17,.34]])s.tone(t+d,[[0,92],[.09,46]],v,{d:.16})},                      // ゴール前の鼓動
+  boom:(s,t)=>{s.tone(t,[[0,130],[.35,38]],.5,{d:.6,wet:.3});s.noise(t,900,.6,.22,{d:.35,f2:200,wet:.4})},
+  whoosh:(s,t)=>s.noise(t,500,.9,.24,{a:.12,d:.22,f2:2400,wet:.2}),
   cheer:(s,t)=>{s.noise(t,1500,.5,.16,{a:.25,d:1.6,wet:.5});for(let i=0;i<9;i++)s.cry(t+.1+Math.random()*1.3,i%2?'gray':'silver',[[0,2600],[.03,3300],[.11,2450]],.1,.4)},
   count:Object.assign((s,t)=>s.tone(t,[[0,1250],[.02,1500]],.05,{type:'triangle',d:.035}),{gap:.045}),
   solve:(s,t)=>mel(s,t,[74,78,81,0,79,83,86,0,85,81,85,0,86,0,90],.1,.16),
@@ -182,5 +185,5 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
-  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(race?race.st==='gate'?null:race.st==='run'?'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.shine>0?'fever':wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
+  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(race?race.st==='gate'?null:race.st==='run'?race.fin&&race.fin.cut!=='charge'?null:'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.shine>0?'fever':wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
   s.loop('vac',b||wk?.vac&&!wk.vac.stop?.16:0);s.loop('air',b?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}
