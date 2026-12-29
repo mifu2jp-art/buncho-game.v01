@@ -109,7 +109,7 @@ function raceFollow(q,pts,k){const as=cam.aspect,tn=Math.tan(cam.fov*Math.PI/360
 function playRace(){return new Promise(ok=>{let kept=null;try{kept=JSON.parse(localStorage.getItem('bunchou-ikusei-bet'))}catch{}
   const q=race={look:'day',st:'bet',runs:0,cam:{},view:RVIEW[kept?.view]?kept.view:'top',m:RACE.courses.includes(kept?.m)?kept.m:1000,s:[],t:0,slow:1,bet:{who:null,kind:kept?.kind==='place'?'place':'win',n:Number.isFinite(kept?.n)?clamp(Math.floor(kept.n),RACE.min,1000):RACE.min},
     out(to){if(q.stop)return;q.stop=true;race.goCare=to;ok({runs:q.runs,care:to,effect:{mood:q.runs?4:0,pair:q.runs?1:0}})}};raceNext(q)})}
-function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;T.wall.material.map=T.sky[q.look];$('#rres').hidden=true;T.bits.length=0;fade();sky(1);
+function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.judge=null;$('#rphoto').hidden=true;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;T.wall.material.map=T.sky[q.look];$('#rres').hidden=true;T.bits.length=0;fade();sky(1);
   q.card.lane.forEach((r,i)=>{T.caps[r].userData.m.color.copy(lin(RCOL[i][0]))});q.laneOf=q.card.lane.reduce((o,r,i)=>(o[r]=i,o),[]);T.birds.forEach(b=>{b.air=b.run=b.shake=b.nib=0});
   raceBet(q);say(S.coin<RACE.min?'コインが足りません。お世話をすると稼げます':'様子も見て、応援する子を選びましょう')}
 // 賭け方、枚数、距離、視点は端末ごとに覚えておく
@@ -129,7 +129,7 @@ function raceBet(q){const c=q.card,b=q.bet,broke=S.coin<RACE.min;$('#rbet').hidd
 function raceStart(q){if(q.st!=='bet')return;const c=q.card,b=q.bet,n=S.coin<RACE.min||b.who===null?0:b.n;
   // 結果は出走の時点で決まるので、ここで精算して保存する。途中で画面を閉じても、賭けたコインがどちらつかずにならない
   q.res=raceEnd(c.seed,c.d,c.cond);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;S.coin=clamp(S.coin-n+q.pay,0,COIN.max);S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
-  q.show=q.from-n;$('#rbet').hidden=true;q.u=new RaceRule(c.seed,c.d,c.cond);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=q.res.time[1]-q.res.time[0]<.1;
+  q.show=q.from-n;$('#rbet').hidden=true;q.u=new RaceRule(c.seed,c.d,c.cond);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=raceClose(q);q.judge=null;q.nose=RS.birds.map(noseOf);
   const T=RS;const lay=(o,s)=>{const p=OV.at(s);o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(p.nx,p.nz)};T.tw.forEach((t,i)=>{t.userData.on=i<q.u.tw.length;if(t.userData.on)lay(t,q.u.tw[i]-c.d)});lay(T.gate,-c.d);T.pod.position.set(PX,0,PZ);q.mark=-1;fade();sfx('fanfare');say('6羽がゲートに入りました')}
 const RSAY={snack:n=>`${n}が道のたねを食べています`,trip:n=>`${n}が小枝につまずきました`,spurt:n=>`${n}が追い上げてきました`,lead:n=>`${n}が先頭に立ちました`};
 const RPOSE=[{shut:.8,fluff:.9,hp:.3},{hy:1},{},{crouch:.3,tail:.2},{hp:-.22,gape:.2}];
@@ -147,14 +147,14 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
   else if(!res){const u=q.u;
     if(q.st==='gate'){if(q.t>2.1){q.st='run';q.t=0;sfx('start');say(`${c.m}m、スタートしました`)}}
     if(q.st==='run'){// 写真判定になりそうなときと、1着が入る直前は、ゆっくり見せる
-      const L=u.order()[0],left=c.d-L.x,near=!u.done&&left<1.6||u.done&&u.done<2&&q.photo;q.slow=mixN(q.slow,near?(q.photo?.28:.55):1,1-Math.exp(-9*dt));q.acc+=dt*q.slow;while(q.acc>=RACE.dt){q.acc-=RACE.dt;u.step()}
+      const L=u.order()[0],left=c.d-L.x,near=!u.done&&left<1.6||u.done&&u.done<2&&q.photo?.at===0;q.slow=mixN(q.slow,near?(q.photo?.at===0?.28:.55):1,1-Math.exp(-9*dt));q.acc+=dt*q.slow;while(q.acc>=RACE.dt){q.acc-=RACE.dt;u.step()}
       // 最後のカーブと直線は、必ず伝える
       const G=OV.S-8,mk=left<G?2:left<G+Math.PI*OV.R?1:0;if(mk!==q.mark){if(q.mark>=0&&mk){q.said=q.t+1;say(mk===1?'最後のカーブに入りました':'最後の直線です')}q.mark=mk}
       for(const [e,i] of u.ev.splice(0)){if(e==='trip'){sfx('thud');const p=OV.at(u.b[i].x-c.d,laneOff(lane[i]));puff(p.x,.2,p.z,8,'#cda574')}if(e==='snack')sfx('peck');if(left<9)continue;if(q.t-q.said>1.7&&(e!=='lead'||q.t-q.said>2.6)||i===q.paid.who&&e!=='lead'&&q.t>q.said){q.said=q.t;say(RSAY[e](RN(i)))}}
       if(u.done&&!q.goal){q.goal=true;sfx('cheer');if(!calm.matches)for(let i=0;i<90;i++)T.bits.push({x:OV.gx+rnd(-5,5),y:rnd(3,7),z:PZ+rnd(-3,3),vx:rnd(-.6,.6),vy:rnd(-1.6,-.6),l:rnd(2.5,4.5),r:rnd(0,6),c:lin(RCOL[i%6][0]),g:0});
-        banner(q.photo&&q.res.time[1]-q.res.time[0]<.05?'写真判定':'ゴール')}
-      if(u.done===6&&(q.endT=(q.endT||0)+dt)>.9){raceOver(q);return}}
-    const f=q.acc/RACE.dt,X=u.b.map(b=>mixN(b.px,b.x,f)),ord=u.order(),pts=X.map((x,r)=>OV.at(x-c.d,laneOff(lane[r])));q.s=X.map(x=>x-c.d);q.lead=ord[0].i;hot=u.done>0||c.d-X[q.lead]<14;
+        banner('ゴール')}
+      if(q.judge){if(raceJudge(q,dt)){raceOver(q);return}}else if(u.done===6&&(q.endT=(q.endT||0)+dt)>.9){if(!q.photo){raceOver(q);return}q.judge={t:0,ph:0}}}
+    const f=q.acc/RACE.dt,X=u.b.map(b=>mixN(b.px,b.x,f)),ord=u.order(),pts=X.map((x,r)=>OV.at(x-c.d-q.nose[r],laneOff(lane[r])));q.s=X.map(x=>x-c.d);q.lead=ord[0].i;hot=u.done>0||c.d-X[q.lead]<14;
     // カメラを先に決め、番号札は遠くても読める大きさにする
     if(q.st==='gate'&&q.t<1.15&&q.view==='top'){const v=q.view;q.view='all';raceFollow(q,pts,1);q.view=v}else raceFollow(q,pts,q.cut||q.st==='gate'&&q.view!=='top'?1:1-Math.exp(-(q.st==='gate'?4.5:3.2)*dt));q.cut=false;
     const dist=cam.position.distanceTo(q.cam.t),tag=clamp(dist*.03,.36,1.7);
@@ -166,7 +166,7 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
       b.air=y>.2?.5:0;Object.assign(b.want,po);b.pos.set(p.x,y,p.z);const up=1.05*R2.tall+tag*.5;g.visible=true;g.scale.setScalar(tag);g.position.set(p.x,y+up,p.z);
       if(q.paid.n&&q.paid.who===r){T.pick.visible=true;T.pick.scale.setScalar(tag*.85);T.pick.position.set(p.x,y+up+tag*.95+.04*Math.sin(clock*8),p.z)}});
     T.bar.forEach(b=>b.position.y=q.st==='gate'?.45:Math.min(1.8,.45+q.t*7));
-    put('#rLeft',u.done?'ゴール':`のこり ${Math.max(0,Math.ceil((c.d-X[q.lead])/RACE.unit/10)*10)}m`);put('#rTop',ord.slice(0,3).map(b=>lane[b.i]+1).join(' - '));
+    put('#rLeft',u.done?'ゴール':`のこり ${Math.max(0,Math.ceil((c.d-X[q.lead])/RACE.unit/10)*10)}m`);put('#rTop',q.photo&&u.done?'判定中':ord.slice(0,3).map(b=>lane[b.i]+1).join(' - '));
     [...$('#rdots').children].forEach((e,i)=>{const r=c.lane[i],p=OV.at(X[r]-c.d,(i-2.5)*.5);e.setAttribute('cx',p.x);e.setAttribute('cy',p.z);e.classList.toggle('me',!!q.paid.n&&q.paid.who===r)})}
   else{// 表彰。1〜3着は台の上、4〜6着はその前に並ぶ
     const w=q.res.rank;T.birds.forEach((b,r)=>{const at=w.indexOf(r),[px,ph,pz]=[[0,.75,0],[-1.25,.5,0],[1.25,.32,0],[-1.6,0,1.75],[-.1,0,1.75],[1.35,0,1.75]][at],h=at===0?Math.max(0,Math.sin(clock*4.6))*.16:0,t=RUNNERS[r].tall;b.nib=b.shake=0;b.run=0;b.pos.set(PX+px,ph+h,PZ+pz);b.air=h>.03?.4:0;b.flap+=dt*20;Object.assign(b.want,base,{yaw:-px*.2,hr:.25*Math.sin(clock*1.6+at),open:at===0?.55:0,gape:at===0&&Math.sin(clock*7)>.6?.8:0,fluff:.1,hp:at>2?.12:0});if(at<3){const g=T.tags[lane[r]];g.visible=true;g.scale.setScalar(.36);g.position.set(PX+px,ph+h+1.05*t+.2,PZ)}});
@@ -179,8 +179,37 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
   const go=q.st==='gate'||run;document.body.classList.toggle('running',go);document.body.classList.toggle('rall',go&&q.view==='all');put('#rCoin',Math.round(inBet?S.coin:q.show).toLocaleString());put('#rQ',go?'結果へ':'やめる');$('#rLive').hidden=$('#rV').hidden=!go;$('#rdist').hidden=!inBet;$('#rcourse').toggleAttribute('hidden',!go||q.view==='all');put('#rV','視点: '+RVIEW[q.view]);
   T.birds.forEach(b=>{if(b.extra)b.update(dt)})}
 function puff(x,y,z,n,col){if(calm.matches)return;const c=lin(col);for(let i=0;i<n&&RS.bits.length<165;i++)RS.bits.push({x,y,z,vx:rnd(-1.2,.2),vy:rnd(.3,1.2),l:rnd(.25,.5),r:rnd(0,6),c,g:4})}
+/* ---- 写真判定 ---- 1着争いが JUDGE.win 秒未満のとき。「3着まで」に賭けた子が3着争いの当人なら、JUDGE.place 秒未満でも行う
+   写真は、先に入った子のくちばしがゴールの線に届いた時刻を計算し直し、その並びを真横から写したもの。奥行きで線がずれないよう、遠近のないカメラを使う */
+const JUDGE={win:.07,place:.08,step:[1.5,3.4,4.7,7.4]};       // step=写真、拡大、判定、終わりの時刻（秒）
+function raceClose(q){const {rank,time}=q.res,p=q.paid;if(time[1]-time[0]<JUDGE.win)return{at:0};if(p.n&&p.kind==='place'&&time[3]-time[2]<JUDGE.place&&rank.slice(2,4).includes(p.who))return{at:2};return null}
+const TIP=V(0,0,0),beakTip=b=>{b.root.updateMatrixWorld();return b.head.localToWorld(TIP.copy(BEAK).sub(PIVOT).add(V(0,-.02,.165)))};
+const RUNP={yaw:0,tilt:.42,roll:0,crouch:0,hy:0,hp:-.36,hr:0,open:.42,fluff:0,wet:0,shut:0,gape:0,tail:.35};
+function freeze(b,yaw){Object.assign(b.want,RUNP,{yaw});Object.assign(b.p,b.want);b.shake=b.nib=b.air=0;b.run=1;b.blink=9;b.update(0)}
+// 足もとからくちばしの先までの長さ。くちばしがゴールに届いた時がゴールになるよう、走る絵をこの分だけ後ろに置く
+function noseOf(b){const p=b.pos.clone();b.pos.set(0,0,0);freeze(b,0);const z=beakTip(b).z;b.pos.copy(p);return z}
+function raceShoot(q,zoom){const T=RS,c=q.card,{rank,time}=q.res,at=q.photo.at,A=rank[at],Z=rank[at+1],u=new RaceRule(c.seed,c.d,c.cond);u.quiet=true;while(u.t<time[at])u.step();const f=1-(u.t-time[at])/RACE.dt,cv=$('#rphoto canvas'),W=R.domElement.width,H=R.domElement.height,as=cv.width/cv.height;
+  T.birds.forEach((b,r)=>{const s=u.b[r],o=laneOff(q.laneOf[r]);b.stride=2.2+r*1.3;b.flap=1+r;b.pos.set(OV.gx+Math.min(s.end&&s.end<=time[at]?9:mixN(s.px,s.x,f)-c.d,r===A?0:9),0,OV.R+o);freeze(b,Math.PI/2);const d=beakTip(b).x-b.pos.x;b.pos.x-=d;b.update(0);b.root.visible=!zoom||r===A||r===Z});
+  const hide=[...T.tags,T.pick,T.bit.m,T.gate,...T.boards,T.goal,T.stand],was=hide.map(o=>o.visible);for(const o of hide)o.visible=false;for(const w of T.crowd)w.m.visible=false;T.goal.visible=true;const gv=T.goal.children.map(o=>o.visible);T.goal.children.forEach((o,i)=>o.visible=i===0);
+  const za=laneOff(q.laneOf[A]),zz=laneOff(q.laneOf[Z]),mz=zoom?(za+zz)/2:0,a=zoom?Math.asin(Math.min(.55,.8/Math.abs(za-zz))):.42,h=zoom?1.4+Math.abs(za-zz)*Math.sin(a):3.7,w=h*as,L=-w*(zoom?.66:.78),k=new THREE.OrthographicCamera(L,L+w,h/2,-h/2,.1,60);k.position.set(OV.gx,.5+Math.sin(a)*20,OV.R+mz+Math.cos(a)*20);k.lookAt(OV.gx,.5,OV.R+mz);
+  sun.position.set(OV.gx-4,14,OV.R+9);sun.target.position.set(OV.gx,.3,OV.R);sun.target.updateMatrixWorld();R.render(scene,k);
+  // 画面と写真の縦横の比がちがうので、描いた絵を引き伸ばして元の比に戻す
+  cv.getContext('2d').drawImage(R.domElement,0,0,W,H,0,0,cv.width,cv.height);
+  hide.forEach((o,i)=>o.visible=was[i]);T.goal.children.forEach((o,i)=>o.visible=gv[i]);for(const w2 of T.crowd)w2.m.visible=true;for(const b of T.birds)b.root.visible=true;
+  // 線の位置（%）。ゴールの線と、争っている2羽のくちばしの先
+  const pos=x=>(x-L)/w*100+'%',gap=(mixN(u.b[Z].px,u.b[Z].x,f)-c.d);const box=$('#rphoto .ln');box.replaceChildren();const line=(x,cls,r)=>{const e=document.createElement('i');e.className=cls;e.style.left=pos(x);if(r!==undefined){const n=document.createElement('b'),j=q.laneOf[r];n.textContent=j+1;n.style.cssText=`background:${RCOL[j][0]};color:${RCOL[j][1]}`;e.append(n)}box.append(e)};
+  line(0,'g');if(zoom){line(0,'a',A);line(Math.min(gap,0),'z',Z)}}
+// 写真判定の進行。終わったら true
+function raceJudge(q,dt){const j=q.judge,e=$('#rphoto'),{rank,time}=q.res,at=q.photo.at,put2=(h,p)=>{$('#rphoto h2').textContent=h;$('#rphoto p').textContent=p};j.t+=dt;
+  if(j.ph===0){j.ph=1;e.className='wait';e.hidden=false;put2('写真判定',`${at+1}着争いは接戦です。写真で確かめています`);say('');sfx('drum')}
+  if(j.ph===1&&j.t>JUDGE.step[0]){j.ph=2;raceShoot(q,false);e.className='show';put2('写真判定','ゴールの瞬間です');sfx('shutter')}
+  if(j.ph===2&&j.t>JUDGE.step[1]){j.ph=3;raceShoot(q,true);e.className='show zoom';put2('写真判定',`${RN(rank[at])}と${RN(rank[at+1])}、くちばしの差は…`);sfx('drum')}
+  if(j.ph===3&&j.t>JUDGE.step[2]){j.ph=4;e.className='show zoom fin';put2(`${at+1}着 ${RN(rank[at])}`,`${RN(rank[at+1])}との差は ${(time[at+1]-time[at]).toFixed(3)}秒でした`);sfx('solve')}
+  return j.t>JUDGE.step[3]}
+// 写真を押すと、次の場面へ進む
+$('#rphoto').onclick=()=>{const j=race?.judge;if(j)j.t=JUDGE.step.find(t=>t>j.t)??JUDGE.step[3]};
 // 着順と払い戻し
-function raceOver(q){if(q.st==='result'||q.st==='bet')return;const c=q.card,{rank,time}=q.res,p=q.paid;q.st='result';q.goal=false;q.endT=0;q.t=0;fade();$('#ban').className='';
+function raceOver(q){if(q.st==='result'||q.st==='bet')return;const c=q.card,{rank,time}=q.res,p=q.paid;q.st='result';q.goal=false;q.judge=null;$('#rphoto').hidden=true;q.endT=0;q.t=0;fade();$('#ban').className='';
   $('#rrank').replaceChildren(...rank.map((r,i)=>{const e=document.createElement('li'),n=document.createElement('i'),b=document.createElement('b'),s=document.createElement('span');n.textContent=q.laneOf[r]+1;n.style.cssText=`background:${RCOL[q.laneOf[r]][0]};color:${RCOL[q.laneOf[r]][1]}`;b.textContent=RN(r);s.textContent=i?`+${(time[i]-time[0]).toFixed(2)}秒`:`${time[0].toFixed(2)}秒`;e.append(`${i+1}着`,n,b,s);if(p.n&&p.who===r)e.className='me';return e}));
   const w=p.who===null?'':RN(p.who),k=p.kind==='win'?'1着':'3着まで';$('#rpay').textContent=!p.n?'今回は賭けずに見ました':q.pay?`当たり！ ${w}の「${k}」 ${c[p.kind][p.who].toFixed(1)}倍で ${q.pay}コイン`:`はずれ。${w}は${rank.indexOf(p.who)+1}着でした`;$('#rpay').className=q.pay?'hit':'';
   const broke=S.coin<RACE.min;$('#rNext').textContent='次のレースへ';$('#rBack').textContent=broke?'お世話で稼ぐ':'かごにもどる';$('#rres').classList.toggle('broke',broke);$('#rBack').onclick=()=>q.out(broke);$('#rNext').onclick=()=>raceNext(q);$('#rres').hidden=false;
