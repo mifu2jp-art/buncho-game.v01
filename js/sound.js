@@ -15,7 +15,7 @@ class Synth{
   tone(t,fs,peak,{type='sine',a=.005,d=.1,to,wet=0,vib=0,vr=0}={}){const o=this.c.createOscillator();o.type=type;o.frequency.setValueAtTime(fs[0][1],t);for(const [s,f] of fs.slice(1))o.frequency.exponentialRampToValueAtTime(f,t+s);
     if(vib){const l=this.c.createOscillator(),q=this.c.createGain();l.frequency.value=vr;q.gain.value=vib;l.connect(q);q.connect(o.frequency);l.start(t);l.stop(t+a+d+.05)}
     o.connect(this.env(t,a,peak,d,to,wet));o.start(t);o.stop(t+a+d+.05)}
-  noise(t,f,q,peak,{a=.004,d=.08,type='bandpass',f2,wet=0}={}){const s=this.c.createBufferSource(),b=this.c.createBiquadFilter();s.buffer=this.noiseBuf;s.loop=true;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);b.Q.value=q;s.connect(b);b.connect(this.env(t,a,peak,d,this.se,wet));s.start(t,Math.random()*1.5);s.stop(t+a+d+.05)}
+  noise(t,f,q,peak,{a=.004,d=.08,type='bandpass',f2,wet=0,to=this.se}={}){const s=this.c.createBufferSource(),b=this.c.createBiquadFilter();s.buffer=this.noiseBuf;s.loop=true;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+a+d);b.Q.value=q;s.connect(b);b.connect(this.env(t,a,peak,d,to,wet));s.start(t,Math.random()*1.5);s.stop(t+a+d+.05)}
   // 鳴き声1声。基音に弱い倍音を重ね、2羽で高さと強さを変える
   cry(t,k,fs,d,v=1,o={}){const p=(k==='gray'?.84:1)*(.98+Math.random()*.04),g=(k==='gray'?.15:.18)*v;this.tone(t,fs.map(([s,f])=>[s,f*p]),g,{d,wet:.5,...o});this.tone(t,fs.map(([s,f])=>[s,f*p*2.01]),g*.22,{d:d*.7,...o});this.noise(t,fs[0][1]*p,6,g*.12,{d:.02})}
   play(n,k,t=this.c.currentTime+.01){const F=FX[n];if(!F||t-(this.last[n+k]??-9)<(F.gap??.03))return;this.last[n+k]=t;F(this,t,k)}
@@ -97,6 +97,24 @@ const FX={
   fallin:(s,t,k)=>{s.tone(t,[[0,900],[.5,240]],.1,{type:'triangle',d:.5});s.cry(t,k,[[0,3200],[.2,1900]],.2,.7)},
   rideon:(s,t)=>mel(s,t,[88,0,88,93],.055,.08),
   home:(s,t)=>{mel(s,t,[69,73,76,81,0,78,81,85,0,83,81,0,88],.13,.15);for(let i=0;i<3;i++)s.cry(t+1.8+i*.25,i%2?'gray':'silver',[[0,1050],[.06,1250],[.16,950]],.16,.4)},
+  // --- 文鳥グランプリ
+  tick:Object.assign((s,t)=>{s.tone(t,[[0,1500],[.015,1100]],.05,{type:'triangle',d:.03})},{gap:.05}),
+  shutter:(s,t)=>{s.noise(t,4200,1.2,.42,{a:.001,d:.022});s.tone(t,[[0,900],[.012,420]],.13,{type:'square',d:.018});s.noise(t+.062,3000,1.1,.34,{a:.001,d:.035});s.tone(t+.062,[[0,520],[.02,260]],.1,{type:'square',d:.025})},
+  patter:Object.assign((s,t)=>{s.noise(t,2300+Math.random()*700,3,.13,{a:.002,d:.018});s.tone(t,[[0,420],[.012,280]],.05,{d:.02})},{gap:.05}),
+  pickup:(s,t)=>mel(s,t,[79,86],.06,.13),
+  good:(s,t)=>mel(s,t,[84,88],.07,.12),
+  perfect:(s,t)=>{mel(s,t,[84,88,91,96],.055,.14);s.noise(t+.05,7000,.8,.05,{a:.05,d:.5,wet:.4})},
+  miss:(s,t)=>{s.tone(t,[[0,300],[.16,190]],.15,{type:'triangle',d:.17});s.tone(t+.15,[[0,240],[.2,140]],.15,{type:'triangle',d:.22})},
+  right:(s,t)=>mel(s,t,[76,79,84,0,88],.075,.16),
+  wrong:(s,t)=>mel(s,t,[67,66,65,0,60],.13,.15),
+  clue:(s,t)=>mel(s,t,[74,81,80,86],.09,.12),
+  drum:(s,t)=>{for(let i=0;i<14;i++)s.noise(t+i*.045,420+i*12,1.2,.12+.012*i,{a:.003,d:.035})},
+  swish:Object.assign((s,t)=>s.noise(t,900,1,.16,{a:.05,d:.13,f2:1900}),{gap:.06}),
+  fit:(s,t)=>{s.tone(t,[[0,1700],[.03,1200]],.12,{d:.05});mel(s,t+.05,[84,91],.06,.12)},
+  click:(s,t)=>{s.noise(t,2600,3,.25,{a:.001,d:.018});s.tone(t,[[0,700],[.01,400]],.09,{type:'square',d:.015})},
+  cheer:(s,t)=>{s.noise(t,1500,.5,.16,{a:.25,d:1.6,wet:.5});for(let i=0;i<9;i++)s.cry(t+.1+Math.random()*1.3,i%2?'gray':'silver',[[0,2600],[.03,3300],[.11,2450]],.1,.4)},
+  count:Object.assign((s,t)=>s.tone(t,[[0,1250],[.02,1500]],.05,{type:'triangle',d:.035}),{gap:.045}),
+  solve:(s,t)=>mel(s,t,[74,78,81,0,79,83,86,0,85,81,85,0,86,0,90],.1,.16),
   win:(s,t)=>{FX.pop(s,t);s.tone(t+.1,[[0,240],[1.3,42]],.2,{type:'sawtooth',d:1.3});mel(s,t+1.1,[72,0,76,79,84,0,79,84,88,0,0,91],.11,.17)}
 };
 /* 曲。1つの数字が8分音符1つの音の高さ（MIDI番号）、0は休み。c=1小節ごとの和音（低音, 和音…）、rest=くり返しの間の静けさ（秒） */
@@ -114,6 +132,11 @@ const SONGS={
     c:[[38,57,65],[43,58,65],[36,55,64],[41,57,65],[46,58,65],[38,57,65],[45,57,64],[45,61,64],[38,57,65],[43,58,62],[36,55,64],[41,57,60],[46,58,65],[43,58,65],[45,61,64],[38,57,65]]},
   bean:{bpm:132,v:.8,lead:'pluck',m:[79,0,84,0,83,81,79,0, 76,0,79,0,72,0,0,0, 77,0,81,0,79,77,76,0, 74,0,0,0,0,0,74,76, 77,0,76,77,81,0,77,0, 79,0,84,0,88,0,84,0, 86,0,83,0,79,0,81,83, 84,0,0,0,79,0,0,0, 81,0,84,81,77,0,81,0, 79,0,84,79,76,0,79,0, 78,0,81,0,86,0,84,81, 83,0,79,0,0,0,79,81, 82,0,81,79,77,0,74,0, 81,0,79,77,76,0,72,0, 74,0,77,0,81,0,83,0, 84,0,79,0,84,0,0,0],
     c:[[48,64,67],[48,60,64],[53,60,65],[43,59,62],[53,57,60],[48,60,64],[43,59,65],[48,60,64],[53,60,65],[48,60,64],[50,60,66],[43,59,62],[46,58,62],[45,57,60],[43,59,65],[48,60,64]]},
+  prix:{bpm:138,v:.8,lead:'pluck',m:[84,0,81,84,86,0,84,0, 81,0,77,0,79,81,0,0, 82,0,79,82,84,0,82,0, 79,0,76,0,72,0,0,0, 81,0,81,82,84,0,89,0, 88,0,86,0,84,0,81,0, 82,0,81,79,77,0,79,0, 77,0,0,0,72,0,74,76, 77,0,0,81,84,0,81,0, 86,0,84,0,81,0,0,0, 82,0,0,86,89,0,86,0, 88,0,86,0,84,0,0,0, 89,0,88,86,84,0,81,0, 82,0,84,86,79,0,0,0, 81,0,84,0,82,0,79,0, 77,0,77,0,77,0,0,0],
+    c:[[53,60,65],[50,57,65],[46,58,65],[48,58,64],[53,60,65],[45,60,64],[46,58,62],[48,58,64],[53,60,65],[50,57,65],[43,58,65],[48,58,64],[50,57,65],[43,58,62],[48,58,64],[53,60,65]]},
+  wheel:{bpm:112,v:.65,lead:'pluck',m:[77,0,81,0,84,0,81,0, 82,0,86,0,89,0,0,0, 79,0,82,0,86,0,82,0, 84,0,88,0,84,0,0,0],c:[[53,60,65],[46,58,65],[43,58,62],[48,58,64]]},
+  final:{bpm:160,v:.8,lead:'flute',arp:true,m:[74,0,74,77,0,74,80,79, 77,0,74,0,72,0,73,0, 74,0,74,77,0,81,80,0, 79,0,77,0,76,0,73,0, 82,0,82,81,0,77,79,0, 81,0,77,0,74,0,0,0, 79,0,77,76,0,73,76,0, 74,0,0,0,69,0,73,0],
+    c:[[38,57,62],[38,57,65],[41,57,65],[45,57,61],[46,58,65],[38,57,62],[43,58,62],[45,57,61]]},
   fever:{bpm:168,v:.8,lead:'flute',arp:true,m:[84,0,88,91,0,88,84,0, 86,0,89,93,0,89,86,0, 88,0,91,96,0,91,88,0, 86,83,79,83,86,0,91,0, 89,0,93,89,84,0,89,0, 88,0,91,88,84,0,88,0, 86,0,89,86,83,0,86,0, 84,0,88,0,96,0,0,0],
     c:[[48,60,64],[53,60,65],[48,64,67],[43,59,62],[53,57,60],[48,60,64],[43,59,65],[48,60,64]]},
   boss:{bpm:152,v:.8,lead:'flute',arp:true,m:[76,0,76,79,0,76,82,81, 79,0,76,0,74,0,75,0, 76,0,76,79,0,83,82,0, 81,0,79,0,78,0,75,0, 84,0,84,83,0,79,81,0, 83,0,79,0,76,0,0,0, 81,0,79,78,0,75,78,0, 76,0,0,0,71,0,75,0],
@@ -156,5 +179,5 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,r=rope?.on?rope.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
-  const wk=walk&&!walk.stop?walk.rule:null;const fp=fps&&!fps.stop?fps.rule:null,fb=fp?.boss&&fp.boss.hp>0?fp.boss:null;const bn=bean&&!bean.stop?bean.rule:null;snd.p.set(bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':fps?!fp||fp.end>0?null:fb?'boss':'fps':walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':rope?r?'rope':null:isNight()?'night':'cage');snd.p.tick();
+  const wk=walk&&!walk.stop?walk.rule:null;const fp=fps&&!fps.stop?fps.rule:null,fb=fp?.boss&&fp.boss.hp>0?fp.boss:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':fps?!fp||fp.end>0?null:fb?'boss':'fps':walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':rope?r?'rope':null:isNight()?'night':'cage');snd.p.tick();
   s.loop('wind',r&&!(rope.rest>0)?[0,.1,.3][r.wind]:0);s.loop('vac',b||wk?.vac&&!wk.vac.stop||fb?.16:0);s.loop('air',(b||fb)?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}
