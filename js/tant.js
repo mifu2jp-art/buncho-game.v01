@@ -61,8 +61,9 @@ class EatRule{constructor(r,d){this.r=r;this.d=d;this.T=11;this.t=0;this.need=Ma
   get win(){return this.b.silver.n>=this.need&&this.b.gray.n>=this.need}}
 
 /* ---- ちがう子さがし ---- lv=選ばれ始める難しさ */
-const ODD=[{k:'open',lv:0,hi:.2,t:'羽を広げている'},{k:'back',lv:0,hi:.45,t:'よそを向いている'},{k:'sleep',lv:0,hi:.6,t:'目を閉じている'},{k:'other',lv:.1,hi:.6,t:'逆にかたむいている'},{k:'beak',lv:.2,hi:.8,t:'くちばしが黄色い'},{k:'gape',lv:.3,hi:1,t:'口を開けている'},{k:'fluff',lv:.4,hi:1,t:'ふくらんでいる'},{k:'small',lv:.45,hi:1,t:'少し小さい'},{k:'cap',lv:.5,hi:1.1,t:'頭の色がちがう'},{k:'late',lv:.55,hi:1.1,t:'動きが遅れている'}];
-function oddSet(r,d,used=[]){d=Math.min(1,d);const l=ODD.filter(o=>o.lv<=d+.05&&o.hi>=d&&!used.includes(o.k)),o=tpick(r,l),[c,w]=d<.3?[4,2]:d<.6?[5,2]:d<.85?[5,3]:[6,3];return{kind:o.k,text:o.t,cols:c,rows:w,n:c*w,ans:ti(r,0,c*w-1),who:r()<.5?'silver':'gray'}}
+// ちがい方の一覧。lv〜hi は出てくる難しさの範囲。ちがいの強さは amt（1がいちばん目立つ）で、難しいほど小さくなる
+const ODD=[{k:'sleep',lv:0,hi:.5,t:'目を閉じている'},{k:'other',lv:0,hi:.6,t:'逆にかたむいている'},{k:'beak',lv:.2,hi:.75,t:'くちばしが黄色い'},{k:'gape',lv:.25,hi:1,t:'口を開けている'},{k:'fluff',lv:.3,hi:1,t:'ふくらんでいる'},{k:'small',lv:.35,hi:1,t:'少し小さい'},{k:'cap',lv:.4,hi:1,t:'頭の色がちがう'},{k:'late',lv:.45,hi:1,t:'動きが遅れている'}],ODDS=3;
+function oddSet(r,d,used=[]){d=Math.min(1,d);const l=ODD.filter(o=>o.lv<=d+.05&&o.hi>=d&&!used.includes(o.k)),o=tpick(r,l),[c,w]=d<.4?[6,3]:d<.6?[7,3]:d<.8?[7,4]:[8,4];return{kind:o.k,text:o.t,amt:mixN(1,.7,clamp((d-.28)/.72)),cols:c,rows:w,n:c*w,ans:ti(r,0,c*w-1),who:r()<.5?'silver':'gray'}}
 
 /* ---- いっしょにおやすみ ---- 目を閉じている時間帯を並べる。両方が閉じている間だけが正解 */
 function napSet(r,d){const L={silver:[],gray:[]},len=mixN(.95,.46,d);let t=1,first=true,dry=0;while(t<26){const both=dry>=2||!first&&r()<.45;first=false;

@@ -21,6 +21,7 @@ const KEY='bunchou-ikusei-v1';
 const $=s=>document.querySelector(s), rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 /* ===== 2. 状態と保存 ===== */
+// best の rope、stage、fps は、削除した「ロープでよりそい」「夢のたね撃ち」の記録。画面には出さず、保存だけ続ける
 const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0,walk:0,fps:0,bean:0,tant:0},road:{clear:0,got:[0,0,0]},bean:{clear:0,star:[0,0,0],best:[0,0,0,0]},tant:{top:[[],[],[]],mean:0,one:0},mess:[],cleaned:0,today:{date:'',gain:{},stroke:{},clean:false},birds:{
   silver:{name:'シルバー文鳥',food:45,clean:35,mood:55,bond:0},gray:{name:'灰色文鳥',food:40,clean:45,mood:50,bond:0}}});
 // 外から来たデータは必ずここを通し、型と範囲を確かめる
@@ -107,7 +108,7 @@ const C=buildCage(scene),B={silver:new Bird('silver',scene),gray:new Bird('gray'
 // 時間帯の光：昼、夕方、夜
 const SKY={day:{sun:'#fff0dc',i:1.5,room:'#ffffff',ex:1,env:1},eve:{sun:'#ffb877',i:1.55,room:'#f2bd8d',ex:.95,env:.72},night:{sun:'#9fb4ea',i:.6,room:'#303858',ex:.95,env:.24},dream:{sun:'#ffe4cc',i:1.45,room:'#ffffff',ex:1,env:.95}};
 const mood={i:1.5,ex:1,env:1,sun:lin('#fff0dc'),room:new THREE.Color('#ffffff')};
-function sky(k){const h=new Date().getHours(),s=SKY[film?film.sky:tant?tant.show?'tshow':'t'+tant.look:bean?'b'+bean.look:fps?'fps':walk?walk.sky:dream?'dream':cl?'day':isNight()?'night':S.mode==='auto'&&h>=16?'eve':'day'];
+function sky(k){const h=new Date().getHours(),s=SKY[film?film.sky:tant?tant.show?'tshow':'t'+tant.look:bean?'b'+bean.look:walk?walk.sky:dream?'dream':cl?'day':isNight()?'night':S.mode==='auto'&&h>=16?'eve':'day'];
   for(const q of ['i','ex','env'])mood[q]=mixN(mood[q],s[q],k);mood.sun.lerp(lin(s.sun),k);mood.room.lerp(new THREE.Color(s.room),k);
   sun.intensity=mood.i;sun.color.copy(mood.sun);R.toneMappingExposure=mood.ex;C.room.color.copy(mood.room);
   if(Math.abs(envNow-mood.env)>.004){envNow=mood.env;for(const m of mats)m.envMapIntensity=m.userData.e*envNow}}
@@ -272,7 +273,7 @@ const O=new THREE.Object3D();
 function step(dt){
   clock+=dt;for(let i=timers.length-1;i>=0;i--)if(timers[i].t<=clock){const t=timers.splice(i,1)[0];t.f()}
   swing.v+=(-9*swing.a-.55*swing.v)*dt;swing.a+=swing.v*dt;swing.a=clamp(swing.a,-.3,.3);C.swing.rotation.x=swing.a*.6;C.swing.updateMatrixWorld();
-  if(rope)ropeTick(dt);if(dream)dreamTick(dt);if(walk)walkTick(dt);if(fps)fpsTick(dt);if(bean)beanTick(dt);if(film)filmTick(dt);if(tant)tantTick(dt);gameMsg();if(cl)cleanTick(dt);messTick(dt);
+  if(dream)dreamTick(dt);if(walk)walkTick(dt);if(bean)beanTick(dt);if(film)filmTick(dt);if(tant)tantTick(dt);gameMsg();if(cl)cleanTick(dt);messTick(dt);
   for(const a of ACT2){const b=a.b,m=a.move;
     if(m){m.t=Math.min(m.T,m.t+dt);const t=m.t/m.T,e=m.fly?sstep(0,1,t)*.6+t*.4:t;b.pos.lerpVectors(m.p0,m.p1,e);b.pos.y+=Math.sin(Math.PI*t)*m.h;if(m.fly)b.pos.z+=Math.sin(Math.PI*t)*.22;b.air=Math.min(1,Math.sin(Math.PI*t)*3)*(m.fly?1:.4);if(m.fly){b.flap+=dt*70;if(t>.72)a.set({tilt:-.25,hp:.1})}}
     else if(a.on==='s'){const x=b.pos.x-.74,L=CAGE.H-(2.42-.02+.32*Math.pow(Math.abs(x)/.6,3)),r=swing.a*.6;b.pos.y=CAGE.H-L*Math.cos(r);b.pos.z=.1-L*Math.sin(r)}
@@ -280,7 +281,7 @@ function step(dt){
   for(const p of C.props){const u=p.userData;u.k=clamp(u.k+(u.on?dt*2.6:-dt*3.4));const e=1-Math.pow(1-u.k,3);p.visible=u.k>0;if(p===C.hand)p.position.x=-.1+(1-e)*3.4;else{p.scale.set(e,e,e*(p===C.tub?.72:1));if(!e)p.visible=false}}
   C.dl.forEach((d,i)=>{if(d.l>0){d.l-=dt;d.v.y-=9*dt;d.p.addScaledVector(d.v,dt)}O.position.copy(d.p);O.scale.setScalar(d.l>0?1:0);O.updateMatrix();C.drops.setMatrixAt(i,O.matrix)});C.drops.instanceMatrix.needsUpdate=true;
   if(C.tub.visible){C.water.position.y=.215+Math.sin(clock*9)*.004}
-  sky(1-Math.exp(-(dream||walk||fps||bean||tant||film||cl?9:1.6)*dt));fcam?applyFcam():fps?0:cl?cutCam(cl.t):camera(dt);placeBubble();soundTick();
+  sky(1-Math.exp(-(dream||walk||bean||tant||film||cl?9:1.6)*dt));fcam?applyFcam():cl?cutCam(cl.t):camera(dt);placeBubble();soundTick();
 }
 const draw=()=>{if(cl&&cl.t>11.3&&cl.t<22)mirror();if(POST.on)POST.render();else R.render(scene,cam)};
 // 重い端末では、解像度と羽毛の層を減らして滑らかさを保つ

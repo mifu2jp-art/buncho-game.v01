@@ -1,5 +1,7 @@
 /* 「豆苗キャッチ」の見た目と進行。規則は bean.js
-   からすは dream.js、お掃除ロボットは walk-view.js の物を借りる（borrow は fps-view.js） */
+   からすは dream.js、お掃除ロボットは walk-view.js の物を借りる（borrow） */
+// ほかのゲームの物を借りる。見せる物だけ残して隠し、返すときに元へ戻す
+function borrow(G,on){G.visible=on;for(const o of G.children){if(on){o.userData.was??=o.visible;o.visible=false}else if('was'in o.userData){o.visible=o.userData.was;delete o.userData.was}}}
 let bean=null,NS=null;
 SKY.bmorning={sun:'#fff0cf',i:1.75,room:'#ffffff',ex:1.02,env:.95};SKY.bnoon={sun:'#fff8ea',i:1.65,room:'#ffffff',ex:1.02,env:1};SKY.bnight={sun:'#ffdcb6',i:1.4,room:'#ffffff',ex:1,env:.5};
 // 色の付いた形をいくつもまとめて、ひとつの形にする。L=[[形, 置き方(行列), 色 または 位置から色を返す関数], …]
