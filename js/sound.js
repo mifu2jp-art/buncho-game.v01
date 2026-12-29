@@ -91,6 +91,8 @@ const FX={
   nib:Object.assign((s,t)=>{s.noise(t,3600,3,.1,{d:.02});s.tone(t,[[0,f0(86+[0,2,4,7,9][s.nib=((s.nib??-1)+1)%5])]],.07,{type:'triangle',d:.12,wet:.4})},{gap:.045}),
   heal:(s,t)=>mel(s,t,[76,81,84],.07,.13),
   plume:(s,t)=>mel(s,t,[81,85,88,93,97],.075,.12),
+  shine:(s,t)=>mel(s,t,[69,76,81,85,88,93],.06,.13),
+  fadeout:(s,t)=>mel(s,t,[88,85,81],.12,.09),
   leafy:(s,t)=>{s.noise(t,3400,1,.12,{a:.02,d:.14});mel(s,t+.05,[79,86],.07,.1)},
   dish:(s,t)=>{FX.splash(s,t);mel(s,t+.12,[74,78,81],.09,.11)},
   fallin:(s,t,k)=>{s.tone(t,[[0,900],[.5,240]],.1,{type:'triangle',d:.5});s.cry(t,k,[[0,3200],[.2,1900]],.2,.7)},
@@ -180,5 +182,5 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
-  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(race?race.st==='gate'?null:race.st==='run'?'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
+  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(race?race.st==='gate'?null:race.st==='run'?'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.shine>0?'fever':wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
   s.loop('vac',b||wk?.vac&&!wk.vac.stop?.16:0);s.loop('air',b?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}
