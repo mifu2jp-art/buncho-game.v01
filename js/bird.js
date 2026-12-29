@@ -150,7 +150,7 @@ class Bird{
       return l});
     // 姿勢の目標値(want)と今の値(p)。毎フレーム、今の値を目標へ近づける
     this.want={yaw:0,tilt:0,roll:0,crouch:0,hy:0,hp:0,hr:0,open:0,fluff:0,wet:0,shut:0,gape:0,tail:0};this.p={...this.want};
-    this.pos=V(0,0,0);this.flap=0;this.air=0;this.shake=0;this.nib=0;this.t=Math.random()*9;this.blink=2;
+    this.pos=V(0,0,0);this.flap=0;this.air=0;this.shake=0;this.nib=0;this.run=0;this.stride=0;this.t=Math.random()*9;this.blink=2;
   }
   headPoint(){return this.root.localToWorld(V(0,.95,.05))}
   update(dt){
@@ -174,6 +174,6 @@ class Bird{
       for(const q of f){const t=q.userData.t,a=mixN(mixN(-.02,.2,t),mixN(.15,1.72,t),o);q.rotation.x=a;q.position.set(mixN(.012+.018*(1-t)-.02,-.002*t*10,o),-mixN(mixN(.17,.06,t),mixN(.27,.02,t),o),mixN(mixN(.02,-.05,t),-.02,o));q.scale.y=mixN(mixN(.36,.22,t),mixN(.4,.3,t),o)}}
     this.tail.rotation.set(.98+p.tail*.5-o*.5+(this.shake?sh*.1:0),0,0);
     for(const q of this.tailF){q.rotation.set(0,Math.PI/2,q.userData.u*(.06+.3*o))}
-    for(const l of this.legs){l.rotation.x=this.air*1.1;l.position.y=this.air*.05+p.crouch*.05}
+    for(const l of this.legs){l.rotation.x=this.air*1.1+(this.run?Math.sin(this.stride+(l===this.legs[0]?0:Math.PI))*.95*this.run:0);l.position.y=this.air*.05+p.crouch*.05}
   }
 }
