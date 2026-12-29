@@ -117,12 +117,13 @@ const mats=new Set();let envNow=-1;scene.traverse(o=>{const m=o.material;if(m&&'
 // カメラ：全体、または1羽に寄る
 const view={mode:'all',care:null,c:V(0,2,0),d:12,up:.045};
 function camera(dt){
+  if(view.fixed?.free){cam.position.copy(view.fixed.free.p);cam.lookAt(view.fixed.free.t);return}
   const a=cam.aspect,t=Math.tan(cam.fov*Math.PI/360),fit=(w,h)=>Math.max(w/2/(t*a),h/2/t);
   let c=V(0,1.98,0),d=fit(3.62,5.05)+1.2;const near=view.fixed?null:view.care||(view.mode!=='all'?{b:[view.mode]}:null);
   if(near){c=V(0,0,0);for(const k of near.b)c.add(B[k].pos);c.divideScalar(near.b.length);c.y+=.5;if(near.b.length>1){c.x*=.6}d=fit(near.w||1.75,near.h||1.7)+Math.max(.3,c.z);c.x=clamp(c.x,-1.1,1.1)}
   if(view.fixed){c=view.fixed.c.clone();d=fit(view.fixed.w,view.fixed.h)+.6}
   const k=dt<0||calm.matches?1:1-Math.exp(-2.6*dt);view.c.lerp(c,k);view.d=mixN(view.d,d,k);view.up=mixN(view.up,near?.up||.045,k);
-  if(view.fixed?.flat){cam.position.set(c.x+(view.fixed.side||0)*d,c.y+(view.fixed.up||0)*d,d);cam.lookAt(c);return}
+  if(view.fixed?.flat){cam.position.set(c.x,c.y+(view.fixed.up||0)*d,d);cam.lookAt(c);return}
   cam.position.set(view.c.x*.86,view.c.y+view.d*view.up,view.d+view.c.z*.4);cam.lookAt(view.c.x,view.c.y,view.c.z)}
 let ratio=Math.min(devicePixelRatio||1,2.5);
 function size(){const m=$('main'),w=m.clientWidth,h=m.clientHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera(-1)}
