@@ -1,5 +1,5 @@
 /* 「文鳥レース」の見た目と進行。規則、倍率、払い戻しは race.js
-   流れ: 下見と賭け（raceBet） → 出走 → 着順と払い戻し（raceOver） → 賭けた子が1着ならルーレット（roulette.js の rouOpen） → 次のレース */
+   流れ: 下見と賭け（raceBet） → 出走 → 着順と払い戻し（raceOver） → 賭けが当たればルーレット（roulette.js の rouOpen） → 次のレース */
 let race=null,RS=null;
 SKY.rday={sun:'#fff4de',i:1.7,room:'#ffffff',ex:1.02,env:.95};SKY.reve={sun:'#ffbe82',i:1.7,room:'#ffffff',ex:1,env:.7};SKY.rnight={sun:'#c9d6ff',i:1.05,room:'#ffffff',ex:1.05,env:.5};
 const RLOOK=[['day','昼'],['eve','夕方'],['night','夜']];
@@ -117,7 +117,7 @@ function playRace(){return new Promise(ok=>{let kept=null;try{kept=JSON.parse(lo
     out(to){if(q.stop)return;q.stop=true;race.goCare=to;ok({runs:q.runs,care:to,effect:{mood:q.runs?4:0,pair:q.runs?1:0}})}};raceNext(q)})}
 function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.judge=null;finOff();$('#rphoto').hidden=true;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;T.wall.material.map=T.sky[q.look];T.zen.material.color.copy(lin({day:'#7cc4ee',eve:'#5d76b8',night:'#101a40'}[q.look]));$('#rres').hidden=true;rouOff();q.spin=null;q.spun=false;T.bits.length=0;fade();sky(1);
   q.card.lane.forEach((r,i)=>{T.caps[r].userData.m.color.copy(lin(RCOL[i][0]))});q.laneOf=q.card.lane.reduce((o,r,i)=>(o[r]=i,o),[]);T.birds.forEach(b=>{b.air=b.run=b.shake=b.nib=0});
-  raceBet(q);say(S.coin<RACE.min?'コインが足りません。お世話をすると稼げます':'賭けた子が1着なら、ルーレットも1回まわせます')}
+  raceBet(q);say(S.coin<RACE.min?'コインが足りません。お世話をすると稼げます':'賭けが当たると、ルーレットも1回まわせます')}
 // 賭け方、枚数、距離、視点は端末ごとに覚えておく
 function raceKeep(q){try{localStorage.setItem('bunchou-ikusei-bet',JSON.stringify({kind:q.bet.kind,n:q.bet.n,m:q.m,view:q.view}))}catch{}}
 // 賭けの画面
@@ -137,7 +137,7 @@ function raceMine(q){const p=q.paid,c=q.card,e=$('#rmy'),i=e.querySelector('i');
   const j=q.laneOf[p.who],o=c[p.kind][p.who],m=document.createElement('em');i.textContent=j+1;i.style.cssText=`background:${RCOL[j][0]};color:${RCOL[j][1]}`;e.querySelector('b').textContent=`${RN(p.who)}「${p.kind==='win'?'1着':'3着まで'}」`;m.textContent=`${o.toFixed(1)}倍`;e.querySelector('span').replaceChildren(m,` ${p.n} → ${Math.floor(p.n*o+1e-6)}コイン`)}
 function raceStart(q){if(q.st!=='bet')return;const c=q.card,b=q.bet,n=S.coin<RACE.min||b.who===null?0:b.n;
   // 結果は出走の時点で決まるので、ここで精算して保存する。途中で画面を閉じても、賭けたコインがどちらつかずにならない
-  q.up=raceUp(c);q.tired=false;q.res=raceEnd(c.seed,c.d,c.cond,q.up);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;q.spin=rouGets(q.paid,q.res.rank)?rouDraw():null;q.spun=false;S.coin=clamp(S.coin-n+q.pay+(q.spin?.n||0),0,COIN.max);if(q.spin){S.race.spin++;S.race.spinTop=Math.max(S.race.spinTop,q.spin.n)}S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
+  q.up=raceUp(c);q.tired=false;q.res=raceEnd(c.seed,c.d,c.cond,q.up);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;q.spin=q.pay>0?rouDraw():null;q.spun=false;S.coin=clamp(S.coin-n+q.pay+(q.spin?.n||0),0,COIN.max);if(q.spin){S.race.spin++;S.race.spinTop=Math.max(S.race.spinTop,q.spin.n)}S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
   q.show=q.from-n;$('#rbet').hidden=true;raceMine(q);q.u=new RaceRule(c.seed,c.d,c.cond,q.up);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=raceClose(q);q.judge=null;q.fin=null;q.judged=!q.photo;q.warm=2;q.nose=RS.birds.map(noseOf);
   const T=RS;const lay=(o,s)=>{const p=OV.at(s);o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(p.nx,p.nz)};T.tw.forEach((t,i)=>{t.userData.on=i<q.u.tw.length;if(t.userData.on)lay(t,q.u.tw[i]-c.d)});lay(T.gate,-c.d);T.pod.position.set(PX,0,PZ);q.mark=-1;fade();sfx('fanfare');say('6羽がゲートに入りました')}
 const RSAY={snack:n=>`${n}が道のたねを食べています`,trip:n=>`${n}が小枝につまずきました`,spurt:n=>`${n}が追い上げてきました`,lead:n=>`${n}が先頭に立ちました`};

@@ -1,4 +1,4 @@
-/* 「文鳥レース」のごほうびルーレット。賭けた子が1着になると1回まわせて、止まったマスのコインがもらえる。
+/* 「文鳥レース」のごほうびルーレット。賭けが当たると（「1着」でも「3着まで」でも）1回まわせて、止まったマスのコインがもらえる。
    当たる確率は、マスの幅そのもの。止まる角度を一様な乱数で1つ選び、そこにあるマスを当たりにする。
    結果は出走の時点（raceStart）で決めて精算し、保存する。途中で画面を閉じても、コインはなくならない */
 const ROU={
@@ -11,7 +11,6 @@ const SLOTS=(()=>{let a=0;return ROU.order.map(k=>{const w=ROU.prize[k][1]/ROU.p
 const slotAt=u=>SLOTS.find(s=>u<s.a+s.w)||SLOTS[SLOTS.length-1];
 // 1回分の抽選。at は1周を1とした止まる場所。どちらのマスか迷わないよう、境目からは少しだけ離す
 function rouDraw(r=Math.random()){const s=slotAt(r);return{s,n:s.n,at:s.a+s.w*clamp((r-s.a)/s.w,.1,.9)}}
-const rouGets=(paid,rank)=>paid.n>0&&rank[0]===paid.who;
 
 /* ---- 見た目 ---- */
 let RW3=null;
@@ -49,7 +48,7 @@ function buildRou(){const g=new THREE.Group(),TAU=Math.PI*2,RR=1.72;g.visible=fa
 function rouOpen(q){if(q.st!=='result'||!q.spin||q.spun)return;const T=RW3||buildRou();T.paint();fontReady().then(()=>T.paint());
   q.st='wheel';q.t=0;q.w={st:'wait',t:0};T.g.visible=true;RS.wall.rotation.y=Math.PI/4;/* 背景の絵の継ぎ目を、画面の外へ回す */T.g.position.set(PX,0,PZ-.3);T.ang=.6*Math.PI*2;T.flick=0;RS.bits.length=0;fade();sfx('meet');
   $('#rres').hidden=true;$('#rprize').replaceChildren(...[...ROU.prize].reverse().map(([n,p,,c])=>{const e=document.createElement('li'),i=document.createElement('i'),b=document.createElement('b'),s=document.createElement('span');i.style.background=c;b.textContent=`${n.toLocaleString()}コイン`;s.textContent=p+'%';e.dataset.n=n;e.append(i,b,s);return e}));
-  $('#rspin').textContent=`${RN(q.paid.who)}が1着！\n1回まわせます`;$('#rspin').className='';$('#rwBack').hidden=true;const go=$('#rwGo');go.disabled=false;go.textContent='回す';go.onclick=()=>rouSpin(q);$('#rwheel').hidden=false;go.focus({preventScroll:true});say('')}
+  $('#rspin').textContent=`${RN(q.paid.who)}が${q.res.rank.indexOf(q.paid.who)+1}着！\n1回まわせます`;$('#rspin').className='';$('#rwBack').hidden=true;const go=$('#rwGo');go.disabled=false;go.textContent='回す';go.onclick=()=>rouSpin(q);$('#rwheel').hidden=false;go.focus({preventScroll:true});say('')}
 function rouSpin(q){const w=q.w;if(w.st!=='wait')return;const T=RW3,TAU=Math.PI*2;w.st='spin';w.t=0;w.a=T.ang;w.to=(Math.ceil(T.ang/TAU)+ROU.laps+q.spin.at)*TAU;w.T=calm.matches?3:ROU.time;w.slot=null;$('#rwGo').disabled=true;$('#rwGo').textContent='回っています';$('#rspin').textContent='どこに止まるでしょう';sfx('pickup')}
 function rouDone(q){const w=q.w,n=q.spin.n,big=n>=100;w.st='done';w.t=0;q.spun=true;const e=$('#rspin');e.textContent=`${n.toLocaleString()}コイン\nもらいました`;e.className='hit';for(const l of $('#rprize').children)l.classList.toggle('me',+l.dataset.n===n);
   sfx(big?'solve':'clear');if(big)sfx('cheer');if(!calm.matches)for(let i=0;i<(big?120:30);i++){const s=i%2?1:-1;RS.bits.push({x:PX+s*2.3,y:.8,z:PZ+.6,vx:-s*rnd(.2,2),vy:rnd(3,7.5),l:rnd(2,3.4),r:rnd(0,6),c:lin(RCOL[i%6][0]),g:5})}
