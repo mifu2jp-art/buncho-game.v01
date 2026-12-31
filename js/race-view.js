@@ -97,7 +97,7 @@ function raceStage(on){if(on&&!RS)RS=buildRace();const T=RS;for(const o of [...C
   sun.position.set(-3.4,6.2,5);sun.target.position.set(0,1.9,0);cam.far=on?190:60;cam.updateProjectionMatrix();if(!on){document.body.classList.remove('running','rall');view.fixed=null;$('#rbet').hidden=$('#rres').hidden=true}
   const s=sun.shadow.camera,k=on?10:3;Object.assign(s,{left:-k,right:k,top:on?9:3.4,bottom:on?-9:-3.2,far:on?40:16});s.updateProjectionMatrix();document.body.classList.toggle('racing',on);size()}
 // カメラ。p=場所 t=見る点 k=寄る速さ（1で即時）
-function raceCam(q,p,t,k=1){const c=q.cam;if(!c.p||k===1){c.p=p.clone();c.t=t.clone()}else{c.p.lerp(p,k);c.t.lerp(t,k)}view.fixed={free:c};camera(-1);cam.updateMatrixWorld();
+function raceCam(q,p,t,k=1){const c=q.cam;if(!c.p||k===1){c.p=p.clone();c.t=t.clone()}else{c.p.lerp(p,k);c.t.lerp(t,k)}view.fixed={free:c};RS.zen.visible=c.p.y<27;/* 高い所から見下ろすときは、空の天井が視界をふさぐので隠す */camera(-1);cam.updateMatrixWorld();
   const hx=c.p.x-c.t.x,hz=c.p.z-c.t.z,hl=Math.hypot(hx,hz)||1;sun.position.set(c.t.x+hx/hl*9-hz/hl*4,14,c.t.z+hz/hl*9+hx/hl*4);sun.target.position.set(c.t.x,.3,c.t.z)}
 // 正面から見る（下見と表彰）。x,y=中心 h=見える高さ up=見下ろす強さ
 function raceFront(q,x,y,h,up){const d=h/2/Math.tan(cam.fov*Math.PI/360);raceCam(q,V(x,y+up*d,PZ+d),V(x,y,PZ))}
