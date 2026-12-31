@@ -1,5 +1,5 @@
 /* 「文鳥レース」の見た目と進行。規則、倍率、払い戻しは race.js
-   流れ: 下見と賭け（raceBet） → 出走 → 着順と払い戻し（raceOver） → 次のレース */
+   流れ: 下見と賭け（raceBet） → 出走 → 着順と払い戻し（raceOver） → 賭けた子が1着ならルーレット（roulette.js の rouOpen） → 次のレース */
 let race=null,RS=null;
 SKY.rday={sun:'#fff4de',i:1.7,room:'#ffffff',ex:1.02,env:.95};SKY.reve={sun:'#ffbe82',i:1.7,room:'#ffffff',ex:1,env:.7};SKY.rnight={sun:'#c9d6ff',i:1.05,room:'#ffffff',ex:1.05,env:.5};
 const RLOOK=[['day','昼'],['eve','夕方'],['night','夜']];
@@ -94,7 +94,7 @@ function buildRace(){const g=new THREE.Group();g.visible=false;scene.add(g);let 
 function raceStage(on){if(on&&!RS)RS=buildRace();const T=RS;for(const o of [...C.cage,...C.roomSet])o.visible=on?false:!C.props.includes(o);T.g.visible=on;
   T.birds.forEach((b,i)=>{T.caps[i].visible=on;b.root.visible=on||!b.extra;if(on)b.root.scale.set(RUNNERS[i].wide,RUNNERS[i].tall,RUNNERS[i].wide);else b.root.scale.setScalar(1);b.air=b.run=b.nib=b.shake=0;if(!b.extra)for(const q of b.shells){if(on){q.userData.n??=q.count;q.count=Math.min(q.count,8)}else if(q.userData.n){q.count=q.userData.n;delete q.userData.n}}
     if(!b.extra)b.root.traverse(o=>{if(on){o.userData.cast??=o.castShadow;o.castShadow=o===b.lean.children[0]}else if('cast'in o.userData){o.castShadow=o.userData.cast;delete o.userData.cast}})});T.bits.length=0;if(!on){finOff();POST.free()}   // 影は体だけにして軽くする。戻るときに元へ戻す
-  sun.position.set(-3.4,6.2,5);sun.target.position.set(0,1.9,0);cam.far=on?190:60;cam.updateProjectionMatrix();if(!on){document.body.classList.remove('running','rall');view.fixed=null;$('#rbet').hidden=$('#rres').hidden=true}
+  sun.position.set(-3.4,6.2,5);sun.target.position.set(0,1.9,0);cam.far=on?190:60;cam.updateProjectionMatrix();if(!on){document.body.classList.remove('running','rall');view.fixed=null;$('#rbet').hidden=$('#rres').hidden=true;rouOff()}
   const s=sun.shadow.camera,k=on?10:3;Object.assign(s,{left:-k,right:k,top:on?9:3.4,bottom:on?-9:-3.2,far:on?40:16});s.updateProjectionMatrix();document.body.classList.toggle('racing',on);size()}
 // カメラ。p=場所 t=見る点 k=寄る速さ（1で即時）
 function raceCam(q,p,t,k=1){const c=q.cam;if(!c.p||k===1){c.p=p.clone();c.t=t.clone()}else{c.p.lerp(p,k);c.t.lerp(t,k)}view.fixed={free:c};RS.zen.visible=c.p.y<27;/* 高い所から見下ろすときは、空の天井が視界をふさぐので隠す */camera(-1);cam.updateMatrixWorld();
@@ -115,9 +115,9 @@ function raceFollow(q,pts,k){const as=cam.aspect,tn=Math.tan(cam.fov*Math.PI/360
 function playRace(){return new Promise(ok=>{let kept=null;try{kept=JSON.parse(localStorage.getItem('bunchou-ikusei-bet'))}catch{}
   const q=race={look:'day',st:'bet',runs:0,cam:{},view:RVIEW[kept?.view]?kept.view:'top',m:RACE.courses.includes(kept?.m)?kept.m:1000,s:[],t:0,slow:1,bet:{who:null,kind:kept?.kind==='place'?'place':'win',n:Number.isFinite(kept?.n)?clamp(Math.floor(kept.n),RACE.min,1000):RACE.min},
     out(to){if(q.stop)return;q.stop=true;race.goCare=to;ok({runs:q.runs,care:to,effect:{mood:q.runs?4:0,pair:q.runs?1:0}})}};raceNext(q)})}
-function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.judge=null;finOff();$('#rphoto').hidden=true;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;T.wall.material.map=T.sky[q.look];T.zen.material.color.copy(lin({day:'#7cc4ee',eve:'#5d76b8',night:'#101a40'}[q.look]));$('#rres').hidden=true;T.bits.length=0;fade();sky(1);
+function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.judge=null;finOff();$('#rphoto').hidden=true;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;T.wall.material.map=T.sky[q.look];T.zen.material.color.copy(lin({day:'#7cc4ee',eve:'#5d76b8',night:'#101a40'}[q.look]));$('#rres').hidden=true;rouOff();q.spin=null;q.spun=false;T.bits.length=0;fade();sky(1);
   q.card.lane.forEach((r,i)=>{T.caps[r].userData.m.color.copy(lin(RCOL[i][0]))});q.laneOf=q.card.lane.reduce((o,r,i)=>(o[r]=i,o),[]);T.birds.forEach(b=>{b.air=b.run=b.shake=b.nib=0});
-  raceBet(q);say(S.coin<RACE.min?'コインが足りません。お世話をすると稼げます':'様子も見て、応援する子を選びましょう')}
+  raceBet(q);say(S.coin<RACE.min?'コインが足りません。お世話をすると稼げます':'賭けた子が1着なら、ルーレットも1回まわせます')}
 // 賭け方、枚数、距離、視点は端末ごとに覚えておく
 function raceKeep(q){try{localStorage.setItem('bunchou-ikusei-bet',JSON.stringify({kind:q.bet.kind,n:q.bet.n,m:q.m,view:q.view}))}catch{}}
 // 賭けの画面
@@ -137,14 +137,14 @@ function raceMine(q){const p=q.paid,c=q.card,e=$('#rmy'),i=e.querySelector('i');
   const j=q.laneOf[p.who],o=c[p.kind][p.who],m=document.createElement('em');i.textContent=j+1;i.style.cssText=`background:${RCOL[j][0]};color:${RCOL[j][1]}`;e.querySelector('b').textContent=`${RN(p.who)}「${p.kind==='win'?'1着':'3着まで'}」`;m.textContent=`${o.toFixed(1)}倍`;e.querySelector('span').replaceChildren(m,` ${p.n} → ${Math.floor(p.n*o+1e-6)}コイン`)}
 function raceStart(q){if(q.st!=='bet')return;const c=q.card,b=q.bet,n=S.coin<RACE.min||b.who===null?0:b.n;
   // 結果は出走の時点で決まるので、ここで精算して保存する。途中で画面を閉じても、賭けたコインがどちらつかずにならない
-  q.up=raceUp(c);q.tired=false;q.res=raceEnd(c.seed,c.d,c.cond,q.up);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;S.coin=clamp(S.coin-n+q.pay,0,COIN.max);S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
+  q.up=raceUp(c);q.tired=false;q.res=raceEnd(c.seed,c.d,c.cond,q.up);q.paid={...b,n};q.pay=racePay(c,q.paid,q.res.rank);q.from=S.coin;q.spin=rouGets(q.paid,q.res.rank)?rouDraw():null;q.spun=false;S.coin=clamp(S.coin-n+q.pay+(q.spin?.n||0),0,COIN.max);if(q.spin){S.race.spin++;S.race.spinTop=Math.max(S.race.spinTop,q.spin.n)}S.race.n++;if(q.pay)S.race.hit++;S.race.top=Math.max(S.race.top,q.pay-n);raceKeep(q);save();q.runs++;
   q.show=q.from-n;$('#rbet').hidden=true;raceMine(q);q.u=new RaceRule(c.seed,c.d,c.cond,q.up);q.acc=0;q.st='gate';q.t=0;q.cut=true;q.said=0;q.first=q.res.rank[0];q.photo=raceClose(q);q.judge=null;q.fin=null;q.judged=!q.photo;q.warm=2;q.nose=RS.birds.map(noseOf);
   const T=RS;const lay=(o,s)=>{const p=OV.at(s);o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(p.nx,p.nz)};T.tw.forEach((t,i)=>{t.userData.on=i<q.u.tw.length;if(t.userData.on)lay(t,q.u.tw[i]-c.d)});lay(T.gate,-c.d);T.pod.position.set(PX,0,PZ);q.mark=-1;fade();sfx('fanfare');say('6羽がゲートに入りました')}
 const RSAY={snack:n=>`${n}が道のたねを食べています`,trip:n=>`${n}が小枝につまずきました`,spurt:n=>`${n}が追い上げてきました`,lead:n=>`${n}が先頭に立ちました`};
 const RPOSE=[{shut:.8,fluff:.9,hp:.3},{hy:1},{},{crouch:.3,tail:.2},{hp:-.22,gape:.2}];
 function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clientHeight;if(q.stop)return;q.t+=dt;const c=q.card,lane=q.laneOf;for(const s of T.crowd)s.begin();T.lamp.begin();T.bit.begin();
   const base={tilt:0,roll:0,crouch:0,hy:0,hp:0,hr:0,open:0,fluff:0,wet:0,shut:0,gape:0,tail:0};
-  const inBet=q.st==='bet',run=q.st==='run',res=q.st==='result';T.gate.visible=!inBet&&!res&&(q.st==='gate'||q.t<2.5);T.pod.visible=res;for(const b of T.boards)b.visible=!inBet&&!res;for(const t of T.tw)t.visible=!inBet&&!res&&t.userData.on;for(const s of T.seeds)s.visible=false;T.pick.visible=false;for(const g of T.tags)g.visible=false;
+  const inBet=q.st==='bet',run=q.st==='run',wh=q.st==='wheel',res=q.st==='result'||wh;T.gate.visible=!inBet&&!res&&(q.st==='gate'||q.t<2.5);T.pod.visible=res&&!wh;for(const b of T.boards)b.visible=!inBet&&!res;for(const t of T.tw)t.visible=!inBet&&!res&&t.userData.on;for(const s of T.seeds)s.visible=false;T.pick.visible=false;for(const g of T.tags)g.visible=false;
   // どの場面でも6羽とも見せる。前の場面で隠れたまま残らないよう、毎回ここで表示に戻す
   for(const b of T.birds)b.root.visible=true;
   let hot=false;
@@ -181,14 +181,15 @@ function raceTick(dt){const q=race,T=RS,W=$('main').clientWidth,H=$('main').clie
     put('#rLeft',u.done?'ゴール':`のこり ${Math.max(0,Math.ceil((c.d-X[q.lead])/RACE.unit/10)*10)}m`);put('#rTop',!q.judged&&u.done?'判定中':(u.done?q.res.rank:ord.map(b=>b.i)).slice(0,3).map(i=>lane[i]+1).join(' - '));
     [...$('#rdots').children].forEach((e,i)=>{const r=c.lane[i],p=OV.at(X[r]-c.d,(i-2.5)*.5);e.setAttribute('cx',p.x);e.setAttribute('cy',p.z);e.classList.toggle('me',!!q.paid.n&&q.paid.who===r)})}
   else{// 表彰。1〜3着は台の上、4〜6着はその前に並ぶ
-    const w=q.res.rank;T.birds.forEach((b,r)=>{const at=w.indexOf(r),[px,ph,pz]=[[0,.75,0],[-1.25,.5,0],[1.25,.32,0],[-1.6,0,1.75],[-.1,0,1.75],[1.35,0,1.75]][at],h=at===0?Math.max(0,Math.sin(clock*4.6))*.16:0,t=RUNNERS[r].tall;b.nib=b.shake=0;b.run=0;b.pos.set(PX+px,ph+h,PZ+pz);b.air=h>.03?.4:0;b.flap+=dt*20;Object.assign(b.want,base,{yaw:-px*.2,hr:.25*Math.sin(clock*1.6+at),open:at===0?.55:0,gape:at===0&&Math.sin(clock*7)>.6?.8:0,fluff:.1,hp:at>2?.12:0});if(at<3){const g=T.tags[lane[r]];g.visible=true;g.scale.setScalar(.36);g.position.set(PX+px,ph+h+1.05*t+.2,PZ)}});
-    const h=Math.max(4.9,8.7*H/W),vw=h*W/H;raceFront(q,PX-Math.min(vw*.275,3.4),1.12,h,.24);if(!calm.matches&&q.pay&&T.bits.length<120&&Math.random()<dt*26)T.bits.push({x:PX+rnd(-3,3),y:4,z:PZ+rnd(-.6,.8),vx:rnd(-.4,.4),vy:rnd(-1.4,-.7),l:4,r:rnd(0,6),c:lin(RCOL[Math.random()*6|0][0]),g:0});
-    if(q.show!==S.coin){const was=q.show,to=S.coin;q.show=q.t<.8?q.show:Math.abs(to-was)<1.5?to:mixN(was,to,1-Math.exp(-5*dt));if(Math.round(was)!==Math.round(q.show))sfx('count')}}
+    if(wh)rouTick(q,dt,W,H,base);else{const w=q.res.rank;T.birds.forEach((b,r)=>{const at=w.indexOf(r),[px,ph,pz]=[[0,.75,0],[-1.25,.5,0],[1.25,.32,0],[-1.6,0,1.75],[-.1,0,1.75],[1.35,0,1.75]][at],h=at===0?Math.max(0,Math.sin(clock*4.6))*.16:0,t=RUNNERS[r].tall;b.nib=b.shake=0;b.run=0;b.pos.set(PX+px,ph+h,PZ+pz);b.air=h>.03?.4:0;b.flap+=dt*20;Object.assign(b.want,base,{yaw:-px*.2,hr:.25*Math.sin(clock*1.6+at),open:at===0?.55:0,gape:at===0&&Math.sin(clock*7)>.6?.8:0,fluff:.1,hp:at>2?.12:0});if(at<3){const g=T.tags[lane[r]];g.visible=true;g.scale.setScalar(.36);g.position.set(PX+px,ph+h+1.05*t+.2,PZ)}});
+    const h=Math.max(4.9,8.7*H/W),vw=h*W/H;raceFront(q,PX-Math.min(vw*.275,3.4),1.12,h,.24);if(!calm.matches&&q.pay&&T.bits.length<120&&Math.random()<dt*26)T.bits.push({x:PX+rnd(-3,3),y:4,z:PZ+rnd(-.6,.8),vx:rnd(-.4,.4),vy:rnd(-1.4,-.7),l:4,r:rnd(0,6),c:lin(RCOL[Math.random()*6|0][0]),g:0})}
+    // ルーレットの分は、止まるまで足さずに見せる
+    const to=S.coin-(q.spin&&!q.spun?q.spin.n:0);if(q.show!==to){const was=q.show;q.show=q.t<.8?q.show:Math.abs(to-was)<1.5?to:mixN(was,to,1-Math.exp(-5*dt));if(Math.round(was)!==Math.round(q.show))sfx('count')}}
   // 観客。上から見ても顔が見えるように、絵をカメラの方へ傾ける
   const turn=!!fcam&&!q.warm;for(const w of T.crowd)w.m.material.color?.setScalar(turn?.5:1);const lean=Math.atan2(cam.position.y-1,Math.hypot(cam.position.x+1.5,cam.position.z-OV.R+4))*.6;for(const s of T.seats){const h=Math.max(0,Math.sin(clock*(hot?9:3)+s.p)),w=T.crowd[s.k*2+(hot&&h>.45?1:0)];if(w.i>=w.n)continue;O.position.set(s.x,.42+s.r*.42+h*(hot?.2:.05),OV.R-3.95-s.r*.75);O.rotation.set(turn?0:-lean,turn?Math.atan2(cam.position.x-s.x,cam.position.z-OV.R+4)*.85:0,0);O.scale.setScalar(s.s);O.updateMatrix();w.m.setMatrixAt(w.i++,O.matrix)}
   if(q.look==='night'){for(let i=0;i<9;i++)T.lamp.put(-14.5+i*3.25,2.35,OV.R-5.5,1.3+.08*Math.sin(clock*3+i));for(let i=0;i<20;i++){const p=OV.at(i*OV.LAP/20,-3.2);T.lamp.put(p.x,.75,p.z,.8)}}T.lamp.end();for(const s of T.crowd)s.end();if(q.st!=='run'){T.fx.begin();T.fx.end()}
   for(let i=T.bits.length-1;i>=0;i--){const b=T.bits[i];b.l-=dt;if(b.l<=0||b.y<0){T.bits.splice(i,1);continue}b.x+=(b.vx+(b.g?0:Math.sin(clock*3+b.r)*.4))*dt;b.y+=b.vy*dt;b.vy-=b.g*dt}for(const b of T.bits){T.bit.m.setColorAt(Math.min(T.bit.i,169),b.c);T.bit.put(b.x,b.y,b.z,b.g?.8:1,b.r+clock*2,1,b.g?0:clock*3+b.r)}T.bit.end();T.bit.m.instanceColor.needsUpdate=true;
-  const go=q.st==='gate'||run;document.body.classList.toggle('running',go);document.body.classList.toggle('rall',go&&q.view==='all');put('#rCoin',Math.round(inBet?S.coin:q.show).toLocaleString());$('#rQ').hidden=go;$('#rmy').hidden=!go;$('#rLive').hidden=$('#rV').hidden=!go;$('#rdist').hidden=!inBet;$('#rcourse').toggleAttribute('hidden',!go||q.view==='all');put('#rV','視点: '+RVIEW[q.view]);
+  const go=q.st==='gate'||run;document.body.classList.toggle('running',go);document.body.classList.toggle('rall',go&&q.view==='all');put('#rCoin',Math.round(inBet?S.coin:q.show).toLocaleString());$('#rQ').hidden=go||!!q.spin&&!q.spun;$('#rmy').hidden=!go;$('#rLive').hidden=$('#rV').hidden=!go;$('#rdist').hidden=!inBet;$('#rcourse').toggleAttribute('hidden',!go||q.view==='all');put('#rV','視点: '+RVIEW[q.view]);
   document.body.classList.toggle('rfin',!!fcam&&!q.warm);T.birds.forEach(b=>{if(b.extra)b.update(dt)})}
 function puff(x,y,z,n,col){if(calm.matches)return;const c=lin(col);for(let i=0;i<n&&RS.bits.length<165;i++)RS.bits.push({x,y,z,vx:rnd(-1.2,.2),vy:rnd(.3,1.2),l:rnd(.25,.5),r:rnd(0,6),c,g:4})}
 /* ---- ゴールシーン ---- 残り FIN.near からは、選んだ視点によらず映画のように場面を切りかえる
@@ -269,9 +270,9 @@ function raceOver(q){if(q.st==='result'||q.st==='bet')return;finOff();q.judged=t
     for(const [kd,ok] of [['win',i===0],['place',i<3]]){const o=document.createElement('em');o.textContent=c[kd][r].toFixed(1)+'倍';o.className=(ok?'pay':'')+(p.n&&p.who===r&&p.kind===kd?' my':'');e.append(o)}
     if(p.n&&p.who===r)e.className='me';return e}));
   const w=p.who===null?'':RN(p.who),k=p.kind==='win'?'1着':'3着まで';$('#rpay').textContent=!p.n?'今回は賭けずに見ました':q.pay?`当たり！ ${w}「${k}」\n${p.n} × ${c[p.kind][p.who].toFixed(1)}倍 = ${q.pay}コイン`:`はずれ。${w}「${k}」${c[p.kind][p.who].toFixed(1)}倍\n賭けた${p.n}コインは戻りません`;$('#rpay').className=q.pay?'hit':'';
-  const broke=S.coin<RACE.min;$('#rNext').textContent='次のレースへ';$('#rBack').textContent=broke?'お世話で稼ぐ':'かごにもどる';$('#rres').classList.toggle('broke',broke);$('#rBack').onclick=()=>q.out(broke);$('#rNext').onclick=()=>raceNext(q);$('#rres').hidden=false;
+  const broke=S.coin<RACE.min;$('#rNext').textContent='次のレースへ';$('#rBack').textContent=broke?'お世話で稼ぐ':'かごにもどる';$('#rres').classList.toggle('broke',broke);$('#rBack').onclick=()=>q.out(broke);$('#rNext').onclick=()=>raceNext(q);$('#rBack').hidden=!!q.spin;if(q.spin){$('#rNext').textContent='ごほうびルーレットへ';$('#rNext').onclick=()=>rouOpen(q)}$('#rres').hidden=false;
   sfx(q.pay?'clear':p.n?'over':'meet');say('')}
-$('#rQ').onclick=()=>{const q=race;if(!q||q.stop)return;if(q.st==='bet'||q.st==='result')q.out(false)};
+$('#rQ').onclick=()=>{const q=race;if(!q||q.stop)return;if(q.st==='bet'||(q.st==='result'||q.st==='wheel')&&(!q.spin||q.spun))q.out(false)};
 $('#rV').onclick=()=>{const q=race;if(!q)return;const k=Object.keys(RVIEW);q.view=k[(k.indexOf(q.view)+1)%k.length];q.cut=true;raceKeep(q)};
 $('#rcourse').querySelector('path').setAttribute('d',Array.from({length:81},(_,i)=>{const p=OV.at(i*OV.LAP/80);return(i?'L':'M')+p.x.toFixed(1)+' '+p.z.toFixed(1)}).join('')+'Z');
 {const l=$('#rcourse line');for(const [k,v] of [['x1',OV.gx],['x2',OV.gx],['y1',OV.R-3.6],['y2',OV.R+3.6]])l.setAttribute(k,v)}

@@ -24,7 +24,7 @@ const $=s=>document.querySelector(s), rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 /* ===== 2. 状態と保存 ===== */
 // best の rope、stage、fps は、削除した「ロープでよりそい」「夢のたね撃ち」の記録。画面には出さず、保存だけ続ける
-const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0,walk:0,fps:0,bean:0,tant:0},road:{clear:0,got:[0,0,0]},bean:{clear:0,star:[0,0,0],best:[0,0,0,0]},tant:{top:[[],[],[]],mean:0,one:0},mess:[],cleaned:0,coin:COIN.start,race:{n:0,hit:0,top:0},today:{date:'',gain:{},stroke:{},clean:false},birds:{
+const fresh=()=>({version:1,savedAt:0,lastSeen:Date.now(),mode:'auto',pair:0,best:{rope:0,stage:0,dream:0,walk:0,fps:0,bean:0,tant:0},road:{clear:0,got:[0,0,0]},bean:{clear:0,star:[0,0,0],best:[0,0,0,0]},tant:{top:[[],[],[]],mean:0,one:0},mess:[],cleaned:0,coin:COIN.start,race:{n:0,hit:0,top:0,spin:0,spinTop:0},today:{date:'',gain:{},stroke:{},clean:false},birds:{
   silver:{name:'シルバー文鳥',food:45,clean:35,mood:55,bond:0},gray:{name:'灰色文鳥',food:40,clean:45,mood:50,bond:0}}});
 // 外から来たデータは必ずここを通し、型と範囲を確かめる
 function clean(d){
@@ -39,7 +39,7 @@ function clean(d){
   o.road.clear=Math.floor(num(d.road?.clear,3));o.road.got=o.road.got.map((_,i)=>Math.floor(num(d.road?.got?.[i],7)));   // 進んだステージと、見つけた羽（ステージごとに3枚を2進数で）
   o.bean.clear=Math.floor(num(d.bean?.clear,3));for(const [k,m] of [['star',3],['best',999999]])o.bean[k]=o.bean[k].map((_,i)=>Math.floor(num(d.bean?.[k]?.[i],m)));   // 豆苗キャッチの進みと、ステージごとの星と最高点
   o.tant.top=o.tant.top.map((_,i)=>Array.isArray(d.tant?.top?.[i])?d.tant.top[i].filter(v=>Number.isFinite(v)&&v>0).map(v=>Math.min(99999,Math.round(v))).sort((a,b)=>b-a).slice(0,5):[]);for(const k of ['mean','one'])o.tant[k]=num(d.tant?.[k],9999);o.best.tant=Math.max(0,...o.tant.top.flat());   // グランプリのコースごとの上位5回と、記録会の平均誤差（mean、ミリ秒。0は記録なし）、いちばん小さい誤差（one、ミリ秒に1を足した値）
-  if(Number.isFinite(d.coin))o.coin=Math.floor(num(d.coin,COIN.max));for(const k in o.race)o.race[k]=Math.floor(num(d.race?.[k],COIN.max));   // コインと、レースの数、当たった数、1回でいちばん増えた枚数
+  if(Number.isFinite(d.coin))o.coin=Math.floor(num(d.coin,COIN.max));for(const k in o.race)o.race[k]=Math.floor(num(d.race?.[k],COIN.max));   // コインと、レースの数、当たった数、1回でいちばん増えた枚数、ルーレットの回数と最高
   if(typeof d.today?.date==='string'){o.today.date=d.today.date;for(const k of ['pair','silver','gray']){o.today.gain[k]=num(d.today.gain?.[k],CFG.bond.cap);o.today.stroke[k]=!!d.today.stroke?.[k]}o.today.clean=!!d.today.clean}
   if(Array.isArray(d.mess))o.mess=d.mess.slice(0,40).filter(m=>Array.isArray(m)&&m.length===3&&m.every(Number.isFinite)).map(([x,z,r])=>[clamp(Math.round(x),-160,160),clamp(Math.round(z),-110,110),clamp(Math.round(r),0,62)]);
   o.cleaned=num(d.cleaned,Date.now());
