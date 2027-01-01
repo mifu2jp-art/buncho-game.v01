@@ -2,8 +2,10 @@
    拍のずれを防ぐため、時計は1つだけ持つ（mameClock）。音が鳴っている間は音の装置の時計に合わせ、
    曲の音も豆の到着も、同じ時刻の表（rule.bars）から決める。画面の描画が遅れても、曲と豆はずれない。 */
 let mame=null,MS=null;
-const MX=3.45,MY=.93,MZ=.55;             // 左右の鳥の場所、受け止める高さと奥行き。受け止める鳥は真ん中から動かない
-const MFROM=[[-MX+.3,1.0,.25],[0,1.95,-1.45],[MX-.3,1.0,.25]],MTO=[[-.2,0],[0,.08],[.2,0]],MARC=[1.25,1.35,1.25];   // 豆の出どころ、くちばしの中心からの寄り、弧の高さ
+/* 置き場所。受け止める鳥は奥の台（MBZ）の上でこちらを向き、手前に背中を向けて並ぶ3羽が、左、真ん中、右から豆を投げる */
+const MX=3.3,MBZ=-1.2,MBIG=1.2,MY=2.14,MZ=MBZ+.5;                      // 左右の鳥の横の位置、台の奥行き、受け止める鳥の大きさ、口の高さと奥行き
+const MTHROW=[[-MX,.35,2.1],[0,.75,Math.PI],[MX,.35,-2.1]];             // 投げる3羽の横、奥行き、体の向き
+const MFROM=[[-MX+.2,1.0,.2],[0,1.0,.75],[MX-.2,1.0,.2]],MTO=[-.16,0,.16],MARC=[1.25,.45,1.25];   // 豆の出どころ、口の中心からの寄り、弧の高さ
 function buildMame(){const g=new THREE.Group();g.visible=false;scene.add(g);
   const std=(c,o={})=>new THREE.MeshPhysicalMaterial({color:lin(c),roughness:.5,...o}),mesh=(geo,m,x=0,y=0,z=0,to=g)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;to.add(q);return q},lat=(p,m,x,y,z,to)=>mesh(new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(...a)),48),m,x,y,z,to);
   // 3色の豆、金の豆、小石。豆は色だけでなく形も変え、色の見分けにくい人にも伝わるようにする
@@ -17,10 +19,10 @@ function buildMame(){const g=new THREE.Group();g.visible=false;scene.add(g);
   const gm=new THREE.MeshPhysicalMaterial({color:lin('#ffc934'),metalness:.6,roughness:.2,clearcoat:1,emissive:lin('#c98a10'),emissiveIntensity:.5});
   const M={bean:geo.map(q=>sw(q,vm(),16)),gold:gold.map(q=>sw(q,gm,4)),stone:sw(rock,vm({roughness:.75,clearcoat:.1}),10),ring:MAME.bean.map(b=>{const s=sw(plane,basic({map:ringT,color:lin(b.c),depthTest:false}),14);s.m.renderOrder=7;return s}),aim:sw(plane,basic({map:ringT,color:0xffffff,opacity:.8,depthTest:false}),3)};M.aim.m.renderOrder=6;
   // 豆を投げる3羽の座布団（豆と同じ色）と、受け止める鳥の座布団。拍に合わせて弾む
-  const pad=[...MAME.bean,{c:'#f4e6cf'}].map((b,i)=>{const p=new THREE.Group();p.position.set(...[[-MX,0,.15],[0,1.07,-1.75],[MX,0,.15],[0,0,.25]][i]);p.userData.k=i===1?.72:1;g.add(p);lat([[0,0],[.66,0],[.76,.03],[.78,.07],[.74,.11],[.6,.125],[0,.115]],std(b.c,{roughness:.85}),0,0,0,p);const e=mesh(new THREE.TorusGeometry(.72,.02,8,48),std('#fff3da',{roughness:.7}),0,.112,0,p);e.rotation.x=Math.PI/2;return p});
-  // もう1羽が乗る、豆の入ったます
-  const wood=std('#ffffff',{map:WOOD('#dcb27a','#9a6a38',[1,1]),roughness:.55}),box=new THREE.Group();box.position.set(0,0,-1.75);g.add(box);mesh(rbox(1.9,1.0,1.1,.05),wood,0,.5,0,box);mesh(rbox(2.02,.1,1.22,.03),wood,0,1.02,0,box);
-  for(const s of [-1,1]){const d=new THREE.Group();d.position.set(s*.72,1.07,.12);box.add(d);lat([[0,.02],[.14,.02],[.24,.14],[.26,.2],[.235,.2],[.13,.05],[0,.05]],std('#f7f3ea',{roughness:.2,clearcoat:1,side:THREE.DoubleSide}),0,0,0,d);for(let i=0;i<9;i++){const a=i*2.4,r=.045*Math.sqrt(i),q=mesh(geo[i%3],M.bean[0].m.material,Math.cos(a)*r,.17+.02*(i%3),Math.sin(a)*r,d);q.scale.setScalar(.36);q.rotation.set(a,a*2,0);q.castShadow=false}}
+  const pad=[...MAME.bean,{c:'#f4e6cf'}].map((b,i)=>{const p=new THREE.Group();p.position.set(...[[-MX,0,.3],[0,0,.7],[MX,0,.3],[0,1.07,MBZ]][i]);p.userData.k=i===3?.78:i===1?.8:.92;g.add(p);lat([[0,0],[.66,0],[.76,.03],[.78,.07],[.74,.11],[.6,.125],[0,.115]],std(b.c,{roughness:.85}),0,0,0,p);const e=mesh(new THREE.TorusGeometry(.72,.02,8,48),std('#fff3da',{roughness:.7}),0,.112,0,p);e.rotation.x=Math.PI/2;return p});
+  // 受け止める鳥が乗る台と、豆の入った小鉢
+  const wood=std('#ffffff',{map:WOOD('#dcb27a','#9a6a38',[1,1]),roughness:.55}),box=new THREE.Group();box.position.set(0,0,MBZ);g.add(box);mesh(rbox(1.9,1.0,1.1,.05),wood,0,.5,0,box);mesh(rbox(2.02,.1,1.22,.03),wood,0,1.02,0,box);
+  for(const s of [-1,1]){const d=new THREE.Group();d.position.set(s*.78,1.07,.2);box.add(d);lat([[0,.02],[.14,.02],[.24,.14],[.26,.2],[.235,.2],[.13,.05],[0,.05]],std('#f7f3ea',{roughness:.2,clearcoat:1,side:THREE.DoubleSide}),0,0,0,d);for(let i=0;i<9;i++){const a=i*2.4,r=.045*Math.sqrt(i),q=mesh(geo[i%3],M.bean[0].m.material,Math.cos(a)*r,.17+.02*(i%3),Math.sin(a)*r,d);q.scale.setScalar(.36);q.rotation.set(a,a*2,0);q.castShadow=false}}
   // 左右から投げる、友だちの2羽
   const pals=['cinnamon','cream'].map(k=>{const b=new Bird(k,g);b.root.traverse(o=>{if(o.isMesh)o.castShadow=false});b.lean.children[0].castShadow=true;for(const q of b.shells)q.count=9;return b});
   g.traverse(o=>{const m=o.material;if(m&&'envMapIntensity'in m&&!mats.has(m)){m.userData.e=m.envMapIntensity;mats.add(m)}});envNow=-1;
@@ -48,14 +50,14 @@ function mameTone(lane,just,gold){const u=mame.rule,s=snd.s;if(!snd.on||!awake()
   s.noise(t,3400,3,.14,{d:.02});s.tone(t,[[0,f]],just?.17:.1,{type:'triangle',d:just?.3:.16,wet:.4});if(just)s.tone(t,[[0,f*2]],.06,{d:.22,wet:.4});if(gold)s.play('coin')}
 
 /* ---- 毎フレーム ---- */
-const mameAt=(i,u)=>{const e=clamp(u,0,1),a=MFROM[i.lane],d=MTO[i.lane];return[mixN(a[0],d[0],e),mixN(a[1],MY+d[1],e)+4*MARC[i.lane]*e*(1-e),mixN(a[2],MZ,e)]};
+const mameAt=(i,u)=>{const e=clamp(u,0,1),a=MFROM[i.lane],d=MTO[i.lane];return[mixN(a[0],d,e),mixN(a[1],MY,e)+4*MARC[i.lane]*e*(1-e),mixN(a[2],MZ,e)]};
 function mameTick(dt){const q=mame,u=q.rule,F=MS.M,c=q.who,o=c==='silver'?'gray':'silver';if(!q.stop){mameClock(q);u.step(q.T)}
   for(const [e,a,b,v,d] of u.ev.splice(0)){const x=a?.id?(a.lane-1)*.95:0;
     if(e==='throw'){q.toss[a.lane]=1;if(a.kind==='gold')sfx('seed')}
-    if(e==='hit'){mameTone(a.lane,b,a.kind==='gold');q.eat=.2;crumb(x*.3,MY+.1,b?12:6,a.kind==='gold'?'#ffd84f':MAME.bean[a.lane].c,b?3:2);pop(b?'ぴったり':'よし',x,x?1.5:2,a.kind==='gold'?'gold':b?'big':'');q.glow[a.lane]=b?1:.5;q.fl=b?'':d<0?'少しはやい':'少しおそい'}
+    if(e==='hit'){mameTone(a.lane,b,a.kind==='gold');q.eat=.2;crumb(x*.3,MY+.1,b?12:6,a.kind==='gold'?'#ffd84f':MAME.bean[a.lane].c,b?3:2);pop(b?'ぴったり':'よし',x*1.15,x?MY+.1:MY+.95,a.kind==='gold'?'gold':b?'big':'');q.glow[a.lane]=b?1:.5;q.fl=b?'':d<0?'少しはやい':'少しおそい'}
     if(e==='mult'){sfx('power');banner('×'+a,`${u.chain}粒つづけてキャッチ`)}
-    if(e==='miss'){sfx('plop');pop('おとした',x,1.5,'ng');q.sad=.5}
-    if(e==='bonk'){sfx('clack');sfx('hurt',c);q.shake=.25;q.sad=.7;crumb(x*.3,MY,9,'#9a98a0',2.4);pop('小石',x,x?1.5:2,'ng')}
+    if(e==='miss'){sfx('plop');pop('おとした',x*1.15,x?MY-.3:MY+.95,'ng');q.sad=.5}
+    if(e==='bonk'){sfx('clack');sfx('hurt',c);q.shake=.25;q.sad=.7;crumb(x*.3,MY,9,'#9a98a0',2.4);pop('小石',x*1.15,x?MY+.1:MY+.95,'ng')}
     if(e==='air')sfx('swish');if(e==='snap'&&a>=10)say(`${a}粒つづいたところで、とぎれました`);
     if(e==='win'){sfx('clear');banner('ごちそうさま','★'.repeat(u.stars)+'☆'.repeat(3-u.stars));for(let i=0;i<5;i++)crumb(rnd(-3,3),rnd(1.5,3),10,MAME.bean[i%3].c,3.4)}
     if(e==='lose'){sfx('over');banner('あと少し')}if(e==='out'){sfx('over');banner('ここまで',`${u.got}粒キャッチ`)}
@@ -65,25 +67,25 @@ function mameTick(dt){const q=mame,u=q.rule,F=MS.M,c=q.who,o=c==='silver'?'gray'
   for(const n of ['eat','sad','shake'])q[n]=Math.max(0,q[n]-dt);for(let n=0;n<3;n++)q.toss[n]=Math.max(0,q.toss[n]-dt*4);q.hop=Math.min(1,q.hop+dt*9);
   if(!bar.i&&!q.stop){const n=3-Math.floor((u.now-bar.t0)/(bar.st*2));if(n!==q.cnt&&q.hold<=0){q.cnt=n;if(n>0)banner(String(n));else banner('はじめ')}}
   // 受け止める1羽。真ん中にいて、押した向きへ首をのばして口をあける。小石を見送るときは、身をかがめる
-  const W=B[c],won=u.end&&u.stars>0&&!u.endless,nx=u.items.find(i=>i.st==='fly'&&i.kind!=='stone'),duck=u.items.some(i=>i.kind==='stone'&&(i.st==='fly'||i.st==='fall')&&Math.abs(u.now-i.t)<.16),side=q.press>0||q.eat>0?q.lane-1:nx?nx.lane-1:0,act=q.press>0||q.eat>0,up=act?q.lane===1:nx?.lane===1;
-  q.x=mixN(q.x,act?side*.13:0,1-Math.exp(-28*dt));W.pos.set(q.x,.115+Math.sin(Math.PI*q.hop)*(q.lane===1?.14:.07),.34);W.air=0;W.nib=q.eat>0?.7:0;W.shake=q.sad>.5?.6:0;
+  const W=B[c],won=u.end&&u.stars>0&&!u.endless,nx=u.items.find(i=>i.st==='fly'&&i.kind!=='stone'),duck=u.items.some(i=>i.kind==='stone'&&(i.st==='fly'||i.st==='fall')&&Math.abs(u.now-i.t)<.16),side=q.press>0||q.eat>0?q.lane-1:nx?nx.lane-1:0,act=q.press>0||q.eat>0;
+  q.x=mixN(q.x,act?side*.13:0,1-Math.exp(-28*dt));W.root.scale.setScalar(MBIG);W.pos.set(q.x,1.17+Math.sin(Math.PI*q.hop)*.07,MBZ);W.air=0;W.nib=q.eat>0?.7:0;W.shake=q.sad>.5?.6:0;
   const still={open:0,shut:0,fluff:.15,gape:0,tail:0,tilt:0,roll:0,hr:0};
   A[c].set(won?{...still,yaw:0,hy:.3*Math.sin(clock*5),hp:-.1,hr:.3*Math.sin(clock*7),shut:1,fluff:1,crouch:beat*.5}:q.sad>0?{...still,yaw:0,hy:.3*Math.sin(clock*22),hp:.3,open:.2,fluff:.7,crouch:.4}:duck&&!act?{...still,yaw:0,hy:0,hp:.5,shut:1,crouch:1}:
-    {...still,yaw:side*(act?.75:.3),hy:side*(act?.6:.45),hp:up?-.6:-.15,roll:act?-side*.1:0,open:act?.25:0,crouch:act?0:beat*.35,gape:q.press>0?1:0});q.press=Math.max(0,q.press-dt);
+    {...still,yaw:side*(act?.7:.3),hy:side*(act?.6:.45),hp:act?-.1:.05,roll:act?-side*.1:0,open:act?.25:0,crouch:act?0:beat*.35,gape:q.press>0?1:0});q.press=Math.max(0,q.press-dt);
   // 豆を投げる3羽。投げる瞬間に伸び上がる
-  [MS.pals[0],B[o],MS.pals[1]].forEach((b,n)=>{const t=q.toss[n],d=1-n,w={...still,yaw:d*.95,hy:d*.25,hp:t>.5?.5:-.1,hr:won?.3*Math.sin(clock*7+n):0,open:t>.55?.45:0,shut:won?1:0,fluff:won?1:.2,crouch:beat*.3,gape:t>.6?.8:0};b.pos.set((n-1)*MX,(n===1?1.17:.115)+Math.sin(Math.PI*t)*.1,n===1?-1.75:.2);b.air=0;if(n===1)A[o].set(w);else{Object.assign(b.want,w);b.update(dt)}});
+  [MS.pals[0],B[o],MS.pals[1]].forEach((b,n)=>{const t=q.toss[n],w={...still,yaw:MTHROW[n][2],hy:0,hp:t>.5?.35:-.25,hr:won?.3*Math.sin(clock*7+n):0,open:t>.55?.45:0,shut:won?1:0,fluff:won?1:.2,crouch:beat*.3,gape:t>.6?.8:0};b.pos.set(MTHROW[n][0],.115+Math.sin(Math.PI*t)*.14,MTHROW[n][1]);b.air=0;b.root.scale.setScalar(1);if(n===1)A[o].set(w);else{Object.assign(b.want,w);b.update(dt)}});
   // 豆
   for(const s of [...F.bean,...F.gold,F.stone,...F.ring,F.aim,NS.bit,NS.shade,NS.glow,NS.mark])s.begin();
-  for(const x of [-MX,q.x,MX])NS.shade.at(x,.13,.3,.8,-Math.PI/2,0,0,.62);
-  MS.pad.forEach((p,n)=>{const g=n<3?q.glow[n]=Math.max(0,q.glow[n]-dt*3):0,k=p.userData.k*(1+beat*.03+g*.06);p.scale.set(k,1-beat*.15,k);if(g)NS.glow.at(MTO[n][0],MY,.2,2.6*g,0,0,0)});if(!u.end)F.aim.at(0,MY,MZ+.2,.66);
+  for(const [x,z] of MTHROW)NS.shade.at(x,.13,z,.8,-Math.PI/2,0,0,.62);NS.shade.at(q.x,1.195,MBZ,.9,-Math.PI/2,0,0,.62);
+  MS.pad.forEach((p,n)=>{const g=n<3?q.glow[n]=Math.max(0,q.glow[n]-dt*3):0,k=p.userData.k*(1+beat*.03+g*.06);p.scale.set(k,1-beat*.15,k);if(g)NS.glow.at(MTO[n],MY,MZ-.1,2.6*g,0,0,0)});if(!u.end)F.aim.at(0,MY,MZ+.2,.66);
   for(const i of u.items){if(i.st==='wait')continue;const T=i.t-i.from,k=(u.now-i.from)/T;let [x,y,z]=mameAt(i,k),s=1.12;const S=i.kind==='stone'?F.stone:F[i.kind][i.lane];
-    if(i.st==='hit'){const h=(u.now-i.at)/.09;if(i.kind==='stone'){const a=u.now-i.at;x+=(i.lane?i.lane-1:-1)*a*3.4;y=MY+a*3.4-a*a*9;s=1.12}else{if(h>=1)continue;x=mixN(x,q.x+(i.lane-1)*.12,h);y=mixN(y,W.pos.y+.78,h);z=mixN(z,.6,h);s*=1-.6*h}}
-    else if(k>1){const a=u.now-i.t,f=.42,d=i.lane-1;y=a<f?mixN(y,.27,(a/f)**1.6):.27+Math.abs(Math.sin((a-f)*9))*.22*Math.max(0,1-(a-f)*2);x+=(i.kind==='stone'?-d*3.2:d*1.5)*a;z=MZ+a*(d?.7:1.1);if(i.st==='fall'&&u.now-i.at>.75)continue}   // 小石は通り過ぎ、落とした豆は手前へはねる
-    S.at(x,y,z,s,u.now*5+i.id,i.id*1.3,u.now*3.1);if(i.kind==='stone'&&i.st!=='hit')NS.mark.at(x,y,z+.3,.3,0,0,0);if(i.kind==='gold')NS.glow.at(x,y,z-.15,1.3,0,0,0);
+    if(i.st==='hit'){const h=(u.now-i.at)/.09;if(i.kind==='stone'){const a=u.now-i.at;x+=(i.lane?i.lane-1:-1)*a*3.4;y=MY+a*3.4-a*a*9;s=1.12}else{if(h>=1)continue;x=mixN(x,q.x+(i.lane-1)*.12,h);y=mixN(y,MY-.05,h);z=mixN(z,MZ,h);s*=1-.6*h}}
+    else if(k>1){const a=u.now-i.t,f=.42,d=i.lane-1;y=a<f?mixN(y,.27,(a/f)**1.6):.27+Math.abs(Math.sin((a-f)*9))*.22*Math.max(0,1-(a-f)*2);x+=(i.kind==='stone'?-d*3.2:d*1.5)*a;z=MZ+Math.min(a,.5)*(d?1.9:1.6);if(i.st==='fall'&&u.now-i.at>.75)continue}   // 小石は通り過ぎ、落とした豆は手前へはねる
+    S.at(x,y,z,s,u.now*5+i.id,i.id*1.3,u.now*3.1);if(i.kind==='stone'&&i.st==='fly')NS.mark.at(x,y,z+.3,.3,0,0,0);if(i.kind==='gold')NS.glow.at(x,y,z-.15,1.3,0,0,0);
     if(i.st==='fly'&&i.kind!=='stone'&&k>.25){const r=clamp((1-k)/.75);F.ring[i.lane].at(0,MY,MZ+.22,.66+1.7*r)}}
   crumbs(dt,NS);for(const s of [...F.bean,...F.gold,F.stone,...F.ring,F.aim,NS.bit,NS.shade,NS.glow,NS.mark])s.end();
   // カメラと表示
-  const m=$('main'),as=m.clientWidth/m.clientHeight,h=Math.max(5.1,(MX*2+1.5)/as),j=calm.matches?0:q.shake*.2;view.fixed={c:V(Math.sin(clock*71)*j,h/2-1.32+Math.cos(clock*63)*j,0),w:1,h,up:.07,flat:true};
+  const m=$('main'),as=m.clientWidth/m.clientHeight,h=Math.max(5.1,(MX*2+1.9)/as),j=calm.matches?0:q.shake*.2;view.fixed={c:V(Math.sin(clock*71)*j,h/2-1.4+Math.cos(clock*63)*j,0),w:1,h,up:.07,flat:true};
   put('#mPt',String(u.score));put('#mCh',String(u.chain));put('#mMu','×'+u.mult);$('#mMu').classList.toggle('hot',u.mult>1);put('#mHp','●'.repeat(Math.max(0,u.hp))+'○'.repeat(Math.max(0,u.lives-u.hp)));put('#mBar',Math.round(u.k*100)+'%','width');put('#mFl',q.fl)}
 // 1回遊ぶ。途中でやめた場合は null を返す
 function playMame(who,n){return new Promise(ok=>{const L=MAME.stage[n],day=S.birds;for(const k in NS.T)NS.T[k].visible=k===L.look;$('#mLife').hidden=!!L.bars;$('#mProg').hidden=!L.bars;
