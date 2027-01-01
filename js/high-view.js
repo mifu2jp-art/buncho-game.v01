@@ -117,15 +117,15 @@ function highOffer(q){const u=q.u;q.st='offer';highMood(q,'idle');if(!u.canDoubl
   tell(`勝つと ${N(Math.min(COIN.max,u.prize*2))}コイン、負けると 0。${u.won?`いま${u.won}連勝、あと${HIGH.dbl-u.won}回まで`:`${HIGH.dbl}回まで続けられます`}`);
   keys(q,['受け取る',`${N(u.prize)}コイン`,()=>highTake(q),'get'],['ダブルダウン','賞金を2倍に',()=>highDouble(q),'dd'],null,.6)}
 async function highDouble(q){if(q.st!=='offer')return;q.st='busy';lock2();const u=q.u.deal();hold(q);keys(q,null,null,null);tell('親の札は…');highMood(q,'wait');
-  q.sl=[slot('親',''),...[0,1,2,3].map(i=>{const e=slot('',`${i+1}`,'button');e.disabled=true;e.setAttribute('aria-label',`伏せた札 ${i+1}枚目`);e.onclick=()=>highPick(q,i);return e})];$('#krow').replaceChildren(...q.sl);$('#krow').className='dbl';$('#kt').className='dbl';
+  q.sl=[slot('親',''),...Array.from({length:HIGH.picks},(_,i)=>{const e=slot('',`${i+1}`,'button');e.disabled=true;e.setAttribute('aria-label',`伏せた札 ${i+1}枚目`);e.onclick=()=>highPick(q,i);return e})];$('#krow').replaceChildren(...q.sl);$('#krow').className='dbl';$('#kt').className='dbl';
   await q.w(.2);for(const e of q.sl){lay(e,null,true);await q.w(.13)}await q.w(.25);await flip(q.w,q.sl[0],u.boss);q.sl[0].classList.add('now');q.st='pick';highMood(q,'look');for(const e of q.sl.slice(1)){e.disabled=false;e.classList.add('can')}
-  tell(`親は「${RANK[rankOf(u.boss)]}」。これより強い札を、4枚から1枚選んでください`)}
+  tell(`親は「${RANK[rankOf(u.boss)]}」。これより強い札を、${HIGH.picks}枚から1枚選んでください`)}
 async function highPick(q,i){if(q.st!=='pick')return;q.st='busy';const u=q.u,was=u.prize,{c,res}=u.pick(i);if(res==='win')S.high.dbl=Math.max(S.high.dbl,u.won);hold(q);for(const e of q.sl.slice(1)){e.disabled=true;e.classList.remove('can')}const e=q.sl[i+1];e.classList.add('mine');sfx('pickup');highMood(q,'wait');tell('勝負…');if(!calm.matches)sfx('drum');
   await q.w(calm.matches?.1:.75);await flip(q.w,e,c);e.setAttribute('aria-label',cardName(c));
   if(res==='win'){e.classList.add('ok');sfx('solve');highMood(q,'joy');burst(50+u.won*20);tell(`勝ち！ ${N(was)} → ${N(u.prize)}コイン`,'ok')}
   if(res==='lose'){e.classList.add('ng');q.sl[0].classList.add('ok');sfx('wrong');highMood(q,'sad');tell('親の勝ち。賞金はなくなりました','ng')}
   if(res==='tie'){sfx('meet');tell('同じ強さなので引き分け。賞金はそのままです','tie')}
-  highPot(q,res==='win'?'ok':res==='lose'?'ng':'');await q.w(.6);await Promise.all(q.sl.slice(1).map((o,j)=>j===i?0:(o.classList.add('off'),flip(q.w,o,u.four[j]))));await q.w(1.1);
+  highPot(q,res==='win'?'ok':res==='lose'?'ng':'');await q.w(.6);await Promise.all(q.sl.slice(1).map((o,j)=>j===i?0:(o.classList.add('off'),flip(q.w,o,u.down[j]))));await q.w(1.1);
   if(res==='lose')highEnd(q,`ダブルダウンで負けました。受け取りは0コインです`,'ng');else highOffer(q)}
 // 受け取り。足すのは、保存してある賞金
 function highTake(q){if(q.st!=='ask'&&q.st!=='offer')return;q.st='busy';lock2();const u=q.u,n=S.high.keep;S.coin=clamp(S.coin+n,0,COIN.max);S.high.keep=0;S.high.top=Math.max(S.high.top,n);save();coinShow();sfx('coin');if(u.won||u.full)sfx('clear');highMood(q,'joy');burst(40);
@@ -135,7 +135,7 @@ function burst(n){if(calm.matches)return;for(let i=0;i<n&&HS.bits.length<150;i++
 
 /* ---- 毎フレーム ---- */
 function highTick(dt){const q=high,T=HS;if(q.stop)return;q.t+=dt;q.mt+=dt;const m=$('main'),W=m.clientWidth,H=m.clientHeight;
-  if(q.W!==W||q.H!==H){q.W=W;q.H=H;const w=Math.min((W-28-5*10)/6,(H-52)*.36/1.4,190);$('#kt').style.setProperty('--cw',Math.floor(w)+'px')}
+  if(q.W!==W||q.H!==H){q.W=W;q.H=H;const w=Math.min((W-28-5*12)/6.5,(H-52)*.36/1.4,190);$('#kt').style.setProperty('--cw',Math.floor(w)+'px')}
   const u=q.u,inHand=q.st!=='bet'&&q.st!=='over';$('#kQ').hidden=inHand;$('#kPot').hidden=!u||q.st==='bet';
   // 今の賞金を、2羽の間に大きく出す。めくり終わるまでは結果を見せない（q.seen は highPot が更新する）
   if(u&&q.seen){const e=$('#kPot'),p=q.seen;p.v=Math.abs(p.to-p.v)<1.5||calm.matches?p.to:mixN(p.v,p.to,1-Math.exp(-9*dt));const s=N(Math.round(p.v)),b=e.children[1].firstChild;if(b.textContent!==s)b.textContent=s}
@@ -151,4 +151,4 @@ function highTick(dt){const q=high,T=HS;if(q.stop)return;q.t+=dt;q.mt+=dt;const 
   // 2羽の足もとが、画面の上から3分の1ほどに来るように映す
   const vh=3.9,d=vh/2/Math.tan(cam.fov*Math.PI/360);view.fixed={free:{p:V(0,-.55+d*.3,d),t:V(0,-.55,0)}}}
 $('#kQ').onclick=()=>{const q=high;if(q&&(q.st==='bet'||q.st==='over'))q.out(false)};
-addEventListener('keydown',e=>{const q=high;if(!q||q.stop||e.repeat||$('#kt').hidden)return;const s={ArrowLeft:'#kLo',ArrowDown:'#kLo',ArrowRight:'#kHi',ArrowUp:'#kHi'}[e.key];if(s){e.preventDefault();const b=$(s);if(!b.hidden&&!b.disabled)b.click();return}if(q.st==='pick'&&/^[1-4]$/.test(e.key))q.sl[+e.key].click()});
+addEventListener('keydown',e=>{const q=high;if(!q||q.stop||e.repeat||$('#kt').hidden)return;const s={ArrowLeft:'#kLo',ArrowDown:'#kLo',ArrowRight:'#kHi',ArrowUp:'#kHi'}[e.key];if(s){e.preventDefault();const b=$(s);if(!b.hidden&&!b.disabled)b.click();return}if(q.st==='pick'&&/^[1-9]$/.test(e.key))q.sl[+e.key]?.click()});
