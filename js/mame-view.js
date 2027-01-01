@@ -5,7 +5,7 @@ let mame=null,MS=null;
 /* 置き場所。受け止める鳥は奥の台（MBZ）の上でこちらを向き、手前に背中を向けて並ぶ3羽が、左、真ん中、右から豆を投げる */
 const MX=3.3,MBZ=-1.2,MBIG=1.2,MY=2.14,MZ=MBZ+.5;                      // 左右の鳥の横の位置、台の奥行き、受け止める鳥の大きさ、口の高さと奥行き
 const MTHROW=[[-MX,.35,2.1],[0,.75,Math.PI],[MX,.35,-2.1]];             // 投げる3羽の横、奥行き、体の向き
-const MFROM=[[-MX+.2,1.0,.2],[0,1.0,.75],[MX-.2,1.0,.2]],MTO=[-.16,0,.16],MARC=[1.25,.45,1.25];   // 豆の出どころ、口の中心からの寄り、弧の高さ
+const MFROM=[[-MX+.2,1.0,.2],[0,1.0,.75],[MX-.2,1.0,.2]],MTO=[-.16,0,.16],MARC=[1.25,1.2,1.25],MSWAY=1.2;   // 豆の出どころ、口の中心からの寄り、弧の高さ、真ん中の豆が横へふくらむ幅
 function buildMame(){const g=new THREE.Group();g.visible=false;scene.add(g);
   const std=(c,o={})=>new THREE.MeshPhysicalMaterial({color:lin(c),roughness:.5,...o}),mesh=(geo,m,x=0,y=0,z=0,to=g)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;to.add(q);return q},lat=(p,m,x,y,z,to)=>mesh(new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(...a)),48),m,x,y,z,to);
   // 3色の豆、金の豆、小石。豆は色だけでなく形も変え、色の見分けにくい人にも伝わるようにする
@@ -17,7 +17,7 @@ function buildMame(){const g=new THREE.Group();g.visible=false;scene.add(g);
   const sw=(q,m,n)=>{const s=new Swarm(q,m,n,g);s.m.castShadow=false;s.m.receiveShadow=false;s.at=(x,y,z,k,rx=0,ry=0,rz=0,sy=1)=>{if(s.i>=n)return;O.position.set(x,y,z);O.rotation.set(rx,ry,rz);O.scale.set(k,k*sy,k);O.updateMatrix();s.m.setMatrixAt(s.i++,O.matrix)};return s},basic=o=>new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,depthWrite:false,...o}),plane=new THREE.PlaneGeometry(1,1);
   const ringT=canvasTex(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=11;c.beginPath();c.arc(64,64,54,0,7);c.stroke()});
   const gm=new THREE.MeshPhysicalMaterial({color:lin('#ffc934'),metalness:.6,roughness:.2,clearcoat:1,emissive:lin('#c98a10'),emissiveIntensity:.5});
-  const M={bean:geo.map(q=>sw(q,vm(),16)),gold:gold.map(q=>sw(q,gm,4)),stone:sw(rock,vm({roughness:.75,clearcoat:.1}),10),ring:MAME.bean.map(b=>{const s=sw(plane,basic({map:ringT,color:lin(b.c),depthTest:false}),14);s.m.renderOrder=7;return s}),aim:sw(plane,basic({map:ringT,color:0xffffff,opacity:.8,depthTest:false}),3)};M.aim.m.renderOrder=6;
+  const M={bean:geo.map(q=>sw(q,vm(),16)),gold:gold.map(q=>sw(q,gm,4)),stone:sw(rock,vm({roughness:.75,clearcoat:.1}),26),ring:MAME.bean.map(b=>{const s=sw(plane,basic({map:ringT,color:lin(b.c),depthTest:false}),14);s.m.renderOrder=7;return s}),aim:sw(plane,basic({map:ringT,color:0xffffff,opacity:.8,depthTest:false}),3)};M.aim.m.renderOrder=6;
   // 豆を投げる3羽の座布団（豆と同じ色）と、受け止める鳥の座布団。拍に合わせて弾む
   const pad=[...MAME.bean,{c:'#f4e6cf'}].map((b,i)=>{const p=new THREE.Group();p.position.set(...[[-MX,0,.3],[0,0,.7],[MX,0,.3],[0,1.07,MBZ]][i]);p.userData.k=i===3?.78:i===1?.8:.92;g.add(p);lat([[0,0],[.66,0],[.76,.03],[.78,.07],[.74,.11],[.6,.125],[0,.115]],std(b.c,{roughness:.85}),0,0,0,p);const e=mesh(new THREE.TorusGeometry(.72,.02,8,48),std('#fff3da',{roughness:.7}),0,.112,0,p);e.rotation.x=Math.PI/2;return p});
   // 受け止める鳥が乗る台と、豆の入った小鉢
@@ -50,14 +50,15 @@ function mameTone(lane,just,gold){const u=mame.rule,s=snd.s;if(!snd.on||!awake()
   s.noise(t,3400,3,.14,{d:.02});s.tone(t,[[0,f]],just?.17:.1,{type:'triangle',d:just?.3:.16,wet:.4});if(just)s.tone(t,[[0,f*2]],.06,{d:.22,wet:.4});if(gold)s.play('coin')}
 
 /* ---- 毎フレーム ---- */
-const mameAt=(i,u)=>{const e=clamp(u,0,1),a=MFROM[i.lane],d=MTO[i.lane];return[mixN(a[0],d,e),mixN(a[1],MY,e)+4*MARC[i.lane]*e*(1-e),mixN(a[2],MZ,e)]};
+const mameAt=(i,u)=>{const e=clamp(u,0,1),a=MFROM[i.lane],d=MTO[i.lane];return[mixN(a[0],d,e)+(i.lane===1?i.side*MSWAY*4*e*(1-e):0),mixN(a[1],MY,e)+4*MARC[i.lane]*e*(1-e),mixN(a[2],MZ,e)]};
 function mameTick(dt){const q=mame,u=q.rule,F=MS.M,c=q.who,o=c==='silver'?'gray':'silver';if(!q.stop){mameClock(q);u.step(q.T)}
   for(const [e,a,b,v,d] of u.ev.splice(0)){const x=a?.id?(a.lane-1)*.95:0;
     if(e==='throw'){q.toss[a.lane]=1;if(a.kind==='gold')sfx('seed')}
     if(e==='hit'){mameTone(a.lane,b,a.kind==='gold');q.eat=.2;crumb(x*.3,MY+.1,b?12:6,a.kind==='gold'?'#ffd84f':MAME.bean[a.lane].c,b?3:2);pop(b?'ぴったり':'よし',x*1.15,x?MY+.1:MY+.95,a.kind==='gold'?'gold':b?'big':'');q.glow[a.lane]=b?1:.5;q.fl=b?'':d<0?'少しはやい':'少しおそい'}
+    if(e==='rain'){sfx('alarm');banner('連打すると石が飛んでくる','来る方向のボタンだけを押しましょう')}
     if(e==='mult'){sfx('power');banner('×'+a,`${u.chain}粒つづけてキャッチ`)}
     if(e==='miss'){sfx('plop');pop('おとした',x*1.15,x?MY-.3:MY+.95,'ng');q.sad=.5}
-    if(e==='bonk'){sfx('clack');sfx('hurt',c);q.shake=.25;q.sad=.7;crumb(x*.3,MY,9,'#9a98a0',2.4);pop('小石',x*1.15,x?MY+.1:MY+.95,'ng')}
+    if(e==='bonk'){sfx('clack');sfx('hurt',c);q.shake=.25;q.sad=.7;crumb(x*.3,MY,9,'#9a98a0',2.4);pop(a.rain?'石 -'+MAME.rain.pt:'小石',x*1.15,x?MY+.1:MY+.95,'ng')}
     if(e==='air')sfx('swish');if(e==='snap'&&a>=10)say(`${a}粒つづいたところで、とぎれました`);
     if(e==='win'){sfx('clear');banner('ごちそうさま','★'.repeat(u.stars)+'☆'.repeat(3-u.stars));for(let i=0;i<5;i++)crumb(rnd(-3,3),rnd(1.5,3),10,MAME.bean[i%3].c,3.4)}
     if(e==='lose'){sfx('over');banner('あと少し')}if(e==='out'){sfx('over');banner('ここまで',`${u.got}粒キャッチ`)}
