@@ -113,24 +113,24 @@ function raceFollow(q,pts,k){const as=cam.aspect,tn=Math.tan(cam.fov*Math.PI/360
 
 /* ---- 進行 ---- */
 function playRace(){return new Promise(ok=>{let kept=null;try{kept=JSON.parse(localStorage.getItem('bunchou-ikusei-bet'))}catch{}
-  const q=race={look:'day',st:'bet',runs:0,cam:{},view:RVIEW[kept?.view]?kept.view:'top',m:RACE.courses.includes(kept?.m)?kept.m:1000,s:[],t:0,slow:1,bet:{who:null,kind:kept?.kind==='place'?'place':'win',n:Number.isFinite(kept?.n)?clamp(Math.floor(kept.n),RACE.min,1000):RACE.min},
+  const q=race={look:'day',st:'bet',runs:0,cam:{},view:RVIEW[kept?.view]?kept.view:'top',m:RACE.courses.includes(kept?.m)?kept.m:1000,s:[],t:0,slow:1,bet:{who:null,kind:kept?.kind==='place'?'place':'win',n:0},
     out(to){if(q.stop)return;q.stop=true;race.goCare=to;ok({runs:q.runs,care:to,effect:{mood:q.runs?4:0,pair:q.runs?1:0}})}};raceNext(q)})}
-function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.judge=null;finOff();$('#rphoto').hidden=true;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;T.wall.material.map=T.sky[q.look];T.zen.material.color.copy(lin({day:'#7cc4ee',eve:'#5d76b8',night:'#101a40'}[q.look]));$('#rres').hidden=true;rouOff();q.spin=null;q.spun=false;T.bits.length=0;fade();sky(1);
+function raceNext(q){const T=RS;q.st='bet';q.t=0;q.slow=1;q.runs0=S.race.n;const own=k=>(S.birds[k].food+S.birds[k].mood)/2;q.goal=q.endT=0;q.judge=null;finOff();$('#rphoto').hidden=true;q.card=raceCard({silver:own('silver'),gray:own('gray')},q.m);q.look=RLOOK[S.race.n%3][0];q.bet.who=null;q.bet.n=0;T.wall.material.map=T.sky[q.look];T.zen.material.color.copy(lin({day:'#7cc4ee',eve:'#5d76b8',night:'#101a40'}[q.look]));$('#rres').hidden=true;rouOff();q.spin=null;q.spun=false;T.bits.length=0;fade();sky(1);
   q.card.lane.forEach((r,i)=>{T.caps[r].userData.m.color.copy(lin(RCOL[i][0]))});q.laneOf=q.card.lane.reduce((o,r,i)=>(o[r]=i,o),[]);T.birds.forEach(b=>{b.air=b.run=b.shake=b.nib=0});
   raceBet(q);say(S.coin<RACE.min?'コインが足りません。お世話をすると稼げます':'賭けが当たると、ルーレットも1回まわせます')}
-// 賭け方、枚数、距離、視点は端末ごとに覚えておく
-function raceKeep(q){try{localStorage.setItem('bunchou-ikusei-bet',JSON.stringify({kind:q.bet.kind,n:q.bet.n,m:q.m,view:q.view}))}catch{}}
+// 賭け方、距離、視点は端末ごとに覚えておく
+function raceKeep(q){try{localStorage.setItem('bunchou-ikusei-bet',JSON.stringify({kind:q.bet.kind,m:q.m,view:q.view}))}catch{}}
 // 賭けの画面
 function raceBet(q){const c=q.card,b=q.bet,broke=S.coin<RACE.min;$('#rbet').hidden=false;$('#rN').textContent=`第${S.race.n+1}レース ${q.m}m・${RLOOK[S.race.n%3][1]}`;
-  if(!broke)b.n=clamp(b.n,RACE.min,S.coin);
+  b.n=0;   // 賭け金は毎回0から、ボタンを押した分だけ増える
   $('#rcards').replaceChildren(...c.lane.map((r,i)=>{const e=document.createElement('button'),q1=RUNNERS[r],el=(t,x,k)=>{const n=document.createElement(t);n.textContent=x;if(k)n.className=k;return n},box=el('span','','c'),no=el('i',i+1);no.style.cssText=`background:${RCOL[i][0]};color:${RCOL[i][1]}`;const h=el('span','','n');h.append(no,el('b',RN(r)));
     box.append(h,el('small',q1.about),el('small','様子: '+CONDS[c.cond[r]+2],'m'),el('strong',''));e.type='button';e.dataset.r=r;e.append(box);e.onclick=()=>{b.who=b.who===r?null:r;const k=q1.k;sfx('pi',k==='gray'||r>3?'gray':'silver');upd()};return e}));
   $('#rdist').replaceChildren(...RACE.courses.map(m=>{const e=document.createElement('button');e.type='button';e.textContent=m+'m';e.dataset.m=m;e.onclick=()=>{q.m=m;raceDist(c,m);raceKeep(q);$('#rN').textContent=`第${S.race.n+1}レース ${m}m・${RLOOK[S.race.n%3][1]}`;upd()};return e}));
   const upd=()=>{for(const e of $('#rdist').children)e.setAttribute('aria-pressed',+e.dataset.m===q.m);for(const e of $('#rcards').children){const r=+e.dataset.r;e.setAttribute('aria-pressed',b.who===r);e.querySelector('strong').textContent=c[b.kind][r].toFixed(1)+'倍'}
     for(const e of document.querySelectorAll('#rkind button')){e.setAttribute('aria-pressed',e.dataset.k===b.kind);e.disabled=broke}
-    for(const e of document.querySelectorAll('#rchip button')){const v=e.dataset.v==='all'?S.coin:+e.dataset.v;e.disabled=broke||v>S.coin;e.setAttribute('aria-pressed',!broke&&v===b.n)}
-    const go=$('#rGo');go.disabled=!broke&&b.who===null;go.textContent=broke?'賭けずに見る':b.who===null?'文鳥を選ぶ':`${b.n}コイン賭けて出走`;$('#rWin').textContent=broke?'':b.who===null?'':`当たると ${Math.floor(b.n*c[b.kind][b.who]+1e-6)}コイン`;$('#rCare').hidden=!broke;$('#rkind').hidden=$('#rchip').hidden=broke};
-  for(const e of document.querySelectorAll('#rkind button'))e.onclick=()=>{b.kind=e.dataset.k;upd()};for(const e of document.querySelectorAll('#rchip button'))e.onclick=()=>{b.n=e.dataset.v==='all'?S.coin:+e.dataset.v;upd()};
+    for(const e of document.querySelectorAll('#rchip button')){const v=e.dataset.v;e.disabled=broke||(v==='0'?!b.n:v==='all'?b.n===S.coin:b.n+ +v>S.coin)}{const s=document.createElement('small');s.textContent='賭け金';$('#rSum').replaceChildren(s,b.n.toLocaleString())}
+    const go=$('#rGo'),ok=b.who!==null&&b.n>=RACE.min;go.disabled=!broke&&!ok;go.textContent=broke?'賭けずに見る':b.who===null?'文鳥を選ぶ':ok?'賭けて出走':'賭け金を決める';if(!broke&&ok){const s=document.createElement('small');s.textContent=`当たると ${Math.floor(b.n*c[b.kind][b.who]+1e-6)}コイン`;go.append(s)}$('#rCare').hidden=!broke;$('#rkind').hidden=$('#rchip').hidden=broke};
+  for(const e of document.querySelectorAll('#rkind button'))e.onclick=()=>{b.kind=e.dataset.k;upd()};for(const e of document.querySelectorAll('#rchip button'))e.onclick=()=>{const v=e.dataset.v;b.n=v==='all'?S.coin:v==='0'?0:Math.min(S.coin,b.n+ +v);sfx(v==='0'?'tap':'count');upd()};
   $('#rCare').onclick=()=>q.out(true);$('#rGo').onclick=()=>raceStart(q);upd()}
 // レース中に、賭けた子、賭け方、倍率、当たったときの枚数を出しておく
 function raceMine(q){const p=q.paid,c=q.card,e=$('#rmy'),i=e.querySelector('i');i.hidden=!p.n;if(!p.n){e.querySelector('b').textContent='賭けずに観戦中';e.querySelector('span').textContent='';return}
