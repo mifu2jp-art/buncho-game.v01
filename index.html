@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>文鳥育成ゲーム 試作</title>
-<meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、2羽で好物を受け止める「豆苗キャッチ」、ルーレットで選んだ短いゲームの合計点を競う「文鳥グランプリ」、お世話で稼いだコインで6羽の着順を予想し、当たるとごほうびルーレットも回せる「文鳥レース」で仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
+<meta name="description" content="鳥かごの中で自由に過ごす2羽の文鳥を眺め、ごはん、水浴び、手乗りのお世話をし、2羽が夢の中で掃除機に立ち向かう横スクロールシューティング、本や洗濯物の上を跳んで巣を目指すジャンプアクション、2羽で好物を受け止める「豆苗キャッチ」、ルーレットで選んだ短いゲームの合計点を競う「文鳥グランプリ」、お世話で稼いだコインで6羽の着順を予想し、当たるとごほうびルーレットも回せる「文鳥レース」、文鳥柄のトランプで次の札の強弱を当て、賞金をダブルダウンで倍にする「ハイ&amp;ロー」で仲を深める、鳴き声と音楽つきの育成ゲームの試作。淡い色の文鳥と灰色の文鳥が、羽毛のある立体の姿で飛び回り、触ると反応する。ペット育成ゲーム、たまごっち風のお世話ゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f3e9d9">
 <link rel="manifest" href="manifest.webmanifest">
@@ -149,6 +149,23 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 @media(prefers-reduced-motion:reduce){#rphoto *,#rphoto>div::after{animation:none!important}}
 @media(max-width:700px){#rdist button{padding:0 7px;font-size:12px}#rbar button{padding:0 6px;font-size:13px}#rbar .go{min-width:124px}#rN{display:none!important}#rcards .c{padding-inline:1px}#rcards .n b{font-size:11px}#rcards .n i{width:17px;height:17px;line-height:15px;font-size:10px}}
 #acts{grid-template-columns:repeat(20,minmax(0,1fr))}#acts button{grid-column:span 5}#acts .g{grid-column:span 4;font-size:12px;padding:6px 0;letter-spacing:-.04em}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(9,minmax(0,1fr))}#acts button,#acts .g{grid-column:auto}}
+#acts [data-g=bean]{grid-column:span 3}#acts [data-a=adult]{grid-column:span 5}@media(max-height:560px) and (min-width:600px){#acts{grid-template-columns:repeat(10,minmax(0,1fr))}#acts [data-g=bean]{grid-column:auto}#acts [data-a=adult]{grid-column:span 2}}
+/* ハイ&ロー。--cw は札の幅（high-view.js が画面の大きさから決める）、--back は裏の絵 */
+#khud,#kt{display:none}.carding #khud{display:flex;position:absolute;z-index:4;top:0;left:calc(var(--sl) + 12px);right:calc(var(--sr) + 12px);padding-top:calc(var(--st) + 10px);gap:8px;align-items:center}#khud>div,#khud>button{background:#fff8ece6;border-radius:14px;padding:0 13px;min-height:38px;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}#khud [hidden]{display:none}#khud b{font-size:18px}#kPot{background:#ffe48a!important}#kQ{margin-left:auto}
+.carding #kt:not([hidden]){display:block;position:absolute;inset:0;z-index:3}
+#krow{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 112px);display:flex;justify-content:center;gap:clamp(5px,1.1vmax,12px)}.ks{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;padding:0;min-height:0;box-shadow:none!important;border-radius:0}#krow.dbl .ks:first-child{margin-right:calc(var(--cw)*.45)}
+.kh{display:flex;align-items:baseline;gap:5px;height:24px;line-height:24px;color:#fff8ec;font-size:13px;white-space:nowrap;padding:0 8px;border-radius:8px;text-shadow:0 1px 3px #0009}.kh b{font-size:16px;font-variant-numeric:tabular-nums}.kh small{font-size:11px}.kh b:empty,.kh small:empty{display:none}.ok .kh{background:#ffd45a;color:var(--ink);text-shadow:none}.next .kh{outline:2px solid #ffd45a}
+.kc{display:block;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.075);border:2px dashed #fff8ec55}.kc.on{border:0}.kin{display:block;width:100%;height:100%;border-radius:inherit;overflow:hidden}.kc.on .kin{background:#fffaf0;box-shadow:0 3px 9px #06160fa0}.kin.back{background:#a5142d var(--back) center/100% 100%!important}.kin canvas{display:block;width:100%;height:100%}
+.kc.deal{animation:kdeal .28s ease-out}@keyframes kdeal{0%{opacity:0;transform:translate(60px,-70px) rotate(14deg)}}.kc.back1{transform:translateX(calc(-100% - 10px));transition:transform .28s ease-in-out;position:relative;z-index:1}
+.now .kc{outline:3px solid #fff8ec;outline-offset:2px}.ok .kc{outline:3px solid #ffd45a;outline-offset:2px}.ng .kc{outline:4px solid #ff5a6e;outline-offset:2px}.ng .kin{filter:brightness(.8)}.mine .kc{transform:translateY(-8px)}.ks.can{cursor:pointer}.can .kc{animation:kcan 1.3s ease-in-out infinite}.can:hover .kin{filter:brightness(1.15)}@keyframes kcan{50%{transform:translateY(-5px)}}.off .kin{filter:brightness(.62)}
+#kt>button{position:absolute;bottom:calc(var(--sb) + 14px);width:clamp(118px,21vmax,200px);height:84px;border-radius:20px;background:#fff8ecf2;font-weight:700;font-size:22px;line-height:1.25;padding:4px 6px}#kt>button small{display:block;font-size:12.5px;font-weight:500}#kLo{left:var(--ex)}#kHi{right:var(--er)}#kt .lo{background:#2461ad;color:#fff}#kt .hi{background:var(--red);color:#fff}#kt .dd{background:#f2b92c;color:#3a2205;font-size:19px}#kt .get{font-size:18px}#kt button[hidden]{display:none}#kt>button:disabled,#kTake:disabled{filter:saturate(.45) brightness(.8)}
+#kmid{position:absolute;bottom:calc(var(--sb) + 14px);left:calc(var(--ex) + clamp(118px,21vmax,200px) + 10px);right:calc(var(--er) + clamp(118px,21vmax,200px) + 10px);height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}#kmsg{margin:0;padding:3px 14px;border-radius:12px;background:#0e2c1fd9;color:#fff8ec;font-weight:700;font-size:clamp(13px,3.9vmin,17px);line-height:1.35;text-align:center;text-wrap:balance;word-break:auto-phrase}#kmsg:empty{display:none}#kt #kTake:disabled{visibility:hidden}#kmsg.ok{background:#ffd45a;color:var(--ink)}#kmsg.ng{background:#7a1526}#kTake{min-height:40px;background:#fff8ecf2;font-weight:700;font-size:14px;padding:0 16px;white-space:nowrap}
+#kt.dbl #kmid{left:calc(var(--ex) + 0px);right:var(--er)}#kt.dbl:has(#kLo:not([hidden])) #kmid{left:calc(var(--ex) + clamp(118px,21vmax,200px) + 10px);right:calc(var(--er) + clamp(118px,21vmax,200px) + 10px)}
+#kbet{position:absolute;z-index:3;left:50%;bottom:calc(var(--sb) + 10px);transform:translateX(-50%);width:min(680px,calc(100% - var(--sl) - var(--sr) - 24px));background:#fffaf0f5;border-radius:16px;padding:clamp(8px,2.6vmin,16px) 18px;display:grid;gap:clamp(6px,2.2vmin,12px)}#kbet[hidden]{display:none}#kbet h2{margin:0;font-size:clamp(17px,5vmin,22px);line-height:1.2;color:var(--red-d)}#kbet p{margin:0;font-size:clamp(12.5px,3.7vmin,15px);line-height:1.45}#kbet button{background:#eadcc8;font-weight:700;padding:0 12px;min-height:42px;font-size:15px;white-space:nowrap}#kbet button:disabled{opacity:.5}
+#klad{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#klad li{background:#1f6b48;color:#fff8ec;border-radius:10px;text-align:center;padding:4px 2px;line-height:1.25;display:grid;font-variant-numeric:tabular-nums}#klad li:last-child{background:#f2b92c;color:#3a2205}#klad small{font-size:12px}#klad b{font-size:17px}#klad span{font-size:12.5px;font-weight:700;min-height:1.25em}
+#kchip{display:flex;gap:6px;flex-wrap:wrap}#kchip button{flex:1}.krun{display:flex;gap:10px;align-items:center}#kSum{flex:1;font-weight:700;font-size:14px}#kSum b{font-size:24px;margin-left:8px;font-variant-numeric:tabular-nums}#kbet #kGo{background:var(--red);color:#fff;min-width:190px;font-size:17px;min-height:48px}
+@media(max-width:700px){#kbet button{padding:0 6px;font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.kc.deal,.can .kc{animation:none}}
 </style>
 </head>
 <body>
@@ -175,6 +192,9 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <div id="rname" hidden aria-live="polite"><small></small><b></b></div>
 <section id="rphoto" hidden aria-label="写真判定"><h2></h2><div><canvas width="960" height="450" aria-hidden="true"></canvas><span class="ln" aria-hidden="true"></span></div><p aria-live="polite"></p></section>
 <section id="rres" hidden aria-label="レースの結果"><p id="rhead" aria-hidden="true"><span>タイム</span><span>1着</span><span>3着まで</span></p><ol id="rrank"></ol><p id="rpay" aria-live="polite"></p><div><button id="rBack"></button><button id="rNext"></button></div></section>
+<div id="khud"><div><i class="coin"></i><b id="kCoin"></b></div><div id="kPot" hidden></div><button id="kQ">やめる</button></div>
+<section id="kbet" hidden aria-label="ハイ&amp;ローの賭け金"><h2>ハイ&amp;ロー</h2><p><span id="kRule"></span><br>強さは 2 がいちばん下、A がいちばん上。同じ強さは引き分けです</p><ol id="klad"></ol><div id="kchip"><button data-v="10">+10</button><button data-v="50">+50</button><button data-v="100">+100</button><button data-v="all">ぜんぶ</button><button data-v="last">前と同じ</button><button data-v="0">クリア</button></div><div class="krun"><output id="kSum" aria-live="polite">賭け金<b>0</b></output><button id="kGo"></button></div></section>
+<section id="kt" hidden aria-label="ハイ&amp;ロー"><div id="krow"></div><button id="kLo" hidden></button><div id="kmid"><p id="kmsg" aria-live="polite"></p><button id="kTake" hidden></button></div><button id="kHi" hidden></button></section>
 <section id="rwheel" hidden aria-label="ごほうびルーレット"><h2>ごほうびルーレット</h2><ol id="rprize"></ol><p id="rspin" aria-live="polite"></p><div><button id="rwBack" hidden>かごにもどる</button><button id="rwGo">回す</button></div></section>
 <div id="veil"></div>
 <button class="sr" data-touch="silver"></button><button class="sr" data-touch="gray"></button>
@@ -191,7 +211,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <button class="g" data-g="walk"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24v-7h9v7zM11 24V12h8v12zM19 24v-9h9v9z" fill="#5b7f4a"/><path d="M4 11C7 2 12 2 14 8" stroke="#c2152f" stroke-width="2.4" fill="none" stroke-dasharray="3 2.6" stroke-linecap="round"/></svg>さんぽ道</button>
 <button class="g" data-g="bean"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M15 25V9" stroke="#86b94a" stroke-width="2.6" stroke-linecap="round"/><path d="M15 12C9 13 5 10 4 5c6-1 10 1 11 7zM15 9c0-6 4-8 10-8 0 6-4 9-10 8z" fill="#4f9a34"/><path d="M15 19c4 1 7-1 8-4-4-1-7 0-8 4z" fill="#79bf48"/></svg>豆苗</button>
 <button class="g" data-g="tant"><svg viewBox="0 0 30 26" aria-hidden="true"><circle cx="15" cy="14" r="11" fill="#d6a746"/><circle cx="15" cy="14" r="9" fill="#fff8ec"/><path d="M15 14V5a9 9 0 0 1 7.8 4.5zM15 14l7.8 4.5A9 9 0 0 1 15 23zM15 14l-7.8 4.5a9 9 0 0 1 0-9z" fill="#c2152f"/><circle cx="15" cy="14" r="2.4" fill="#d6a746"/><path d="M12 0h6l-3 6z" fill="#33251d"/></svg>グランプリ</button>
-<button class="g" data-g="race"><svg viewBox="0 0 30 26" aria-hidden="true"><path d="M5 2v23" stroke="#6b4a33" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3h20l-4 6 4 6H6z" fill="#fffdf8" stroke="#33251d"/><path d="M6 3h5v4h5V3h5v4h2.600L22 9l1.400 2H21v4h-5v-4h-5v4H6v-4h5V7H6z" fill="#33251d"/></svg>レース</button>
+<button class="g" data-a="adult"><svg viewBox="0 0 30 26" aria-hidden="true"><rect x="3" y="4" width="14" height="20" rx="2.500" fill="#a5142d" stroke="#fffdf8" transform="rotate(-12 10 14)"/><rect x="12" y="3" width="14" height="20" rx="2.500" fill="#fffdf8" stroke="#33251d" transform="rotate(10 19 13)"/><circle cx="19" cy="13" r="5" fill="#2b2a30"/><path d="M16.700 12.800h4.600L19 17z" fill="#e2405e"/></svg>大人のゲーム</button>
 </div>
 <div class="bar" id="cWrap"><i id="cBar"></i></div>
 <div class="acts" id="choice" hidden></div>
@@ -226,6 +246,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <script src="js/cage.js"></script>
 <script>window.addEventListener('error',()=>{if(!window.__ready)document.querySelector('#fail').hidden=false})</script>
 <script src="js/race.js"></script>
+<script src="js/high.js"></script>
 <script src="js/game.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/dream.js"></script>
@@ -240,6 +261,7 @@ body.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)
 <script src="js/film.js"></script>
 <script src="js/race-view.js"></script>
 <script src="js/roulette.js"></script>
+<script src="js/high-view.js"></script>
 <script src="js/cleanup.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/app.js"></script>

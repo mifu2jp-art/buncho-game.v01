@@ -9,6 +9,7 @@ coinShow();
 $('#acts').onclick=e=>{
   const d=e.target.closest('button')?.dataset;if(!d||busy)return;const a=d.a,g=d.g;
   if(a==='clean'){care(CLEAN);return}
+  if(a==='adult'){say('どちらで遊びますか？');choose([['文鳥レース',GAME('race')],['ハイ&ロー',GAME('high')]]);return}
   if(g&&(g!=='bean'||!isNight())){care(GAME(g));return}
   if(isNight()){say('もう眠っています。朝7時に起きます');choose([['昼にして試す',async()=>{S.mode='day';save();say('2羽が目を覚ましました')}]]);return}
   if(a==='food'){say('何をあげますか？');choose([['シード',CARE.eat('seed')],['青菜',CARE.eat('leaf')]])}
@@ -61,6 +62,7 @@ const GAMES={
     stage:tantStage,play:o=>playTant(o.lv),key:'tant',top:o=>o.lv<3?S.tant.top[o.lv][0]||0:Infinity,end:(r,o)=>r.rec?`平均誤差 ${secs(r.mean)}秒${r.newMean?'（最小記録）':''}、写った写真は${r.ok}枚でした`:`「${TANT.courses[o.lv].name}」コースは${TANT.medal[r.medal][1]}です`,
     done:(r,o)=>{const t=S.tant;if(r.rec){if(!t.mean||r.mean<t.mean)t.mean=Math.max(.1,r.mean);if(r.best!==null&&(!t.one||r.best+1<t.one))t.one=r.best+1}else if(r.score)t.top[o.lv]=[...t.top[o.lv],r.score].sort((a,b)=>b-a).slice(0,TANT.keep)}},
   race:{name:'文鳥レース',direct:true,stage:raceStage,play:()=>playRace(),key:'race'},
+  high:{name:'ハイ&ロー',direct:true,stage:highStage,play:()=>playHigh(),key:'high'},
   dream:{name:'夢の冒険',about:'空を飛び、種を撃って進むシューティングです。最後に掃除機が待っています。',birds:['速く連射する','丈夫で一発が重い'],levels:depth(DREAMS.depth),best:()=>S.best.dream?`最高 ${S.best.dream}点`:'',how:()=>mouse()?'ドラッグか矢印キーで飛びます。種は自動で撃ちます':'左のスティックか、空をなぞって飛びます。種は自動で撃ちます',
     stage:dreamStage,play:o=>playDream(o.who,o.lv),key:'dream',end:r=>r.win?'掃除機を止めて、よい夢になりました':r.boss?`目が覚めました。掃除機はあと${Math.ceil((1-r.left)*100)}%でした`:'目が覚めました'},
   walk:{name:'夢のさんぽ道',about:'跳んで羽ばたいて、2羽の巣を目指すジャンプアクションです。',birds:['足が速い','体力が1多い'],levels:()=>STAGES.map((q,i)=>({t:q.name,s:`羽 ${[1,2,4].filter(b=>S.road.got[i]&b).length}/3`,off:i>S.road.clear})),best:()=>S.best.walk?`最高 ${S.best.walk}点`:'',how:o=>`「${STAGES[o.lv].name}」${o.from?'の途中から':''}。${mouse()?'矢印キーで歩き、スペースで跳びます。':''}空中でもう一度押すと羽ばたきます`,
@@ -82,7 +84,7 @@ const GAME=id=>async()=>{const G=GAMES[id],was=ACT2.map(a=>a.spot);let staged=fa
       say(`${G.end(r,o)}。${r.rec?'':`${r.score}点${best?'（最高記録）':''}。`}${up?`2羽の仲 +${up}`:S.pair>=100?'2羽の仲は最高です':'今日の2羽の仲は、もう十分に深まりました'}${cut?`。おなか -${CFG.play.food}`:''}`);
       const next=r.win&&G.levels&&o.lv+1<G.levels().length,n=await ask([...(next?[[id==='bean'?'次へ':id==='tant'?o.lv===2?'記録会へ':`${TANT.courses[o.lv+1].name}へ`:id==='walk'?'次の夢へ':'深い夢へ','next']]:[]),...(r.save&&!r.win?[['途中から','save']]:[]),[r.save&&!r.win?'最初から':'もう一度','again'],...(G.levels?[['選びなおす','prep']]:[])],'かごにもどる');
       if(!n)break;if(n==='next')o={...o,lv:o.lv+1,from:null};if(n==='again')o={...o,from:null};if(n==='save')o={...o,from:r.save};if(n==='prep'){say('');const q=await prep(id);if(!q)break;o=q}}}
-  finally{fade();dream=walk=bean=tant=race=null;if(staged)G.stage(false);gameMode(false);home(was,staged?id==='bean'||(id==='tant'||id==='race')&&!isNight()?'かごにもどりました':'2羽が目を覚ましました':'');if(!staged)say('2羽がかごの中で過ごしています');if(toCare)say(isNight()?'夜の間は、掃除でコインを稼げます。朝7時からは、ほかのお世話もできます':'ごはん、水浴び、手乗り、掃除でコインを稼げます');sky(1);camera(-1)}};
+  finally{fade();dream=walk=bean=tant=race=high=null;if(staged)G.stage(false);gameMode(false);home(was,staged?id==='bean'||(id==='tant'||id==='race'||id==='high')&&!isNight()?'かごにもどりました':'2羽が目を覚ましました':'');if(!staged)say('2羽がかごの中で過ごしています');if(toCare)say(isNight()?'夜の間は、掃除でコインを稼げます。朝7時からは、ほかのお世話もできます':'ごはん、水浴び、手乗り、掃除でコインを稼げます');sky(1);camera(-1)}};
 // 画面の上のスティック。触った所が中心になる。f(x,y) は右と上が正、-1〜1
 function stick(sel,f){const z=$(sel),b=z.querySelector('i'),k=b.querySelector('b');let id=null,c=null;const set=(x,y)=>{k.style.transform=`translate(${x*34}px,${-y*34}px)`;const l=Math.hypot(x,y);l<.16?f(0,0):f(x,y)};
   const off=()=>{id=null;b.style.left=b.style.top='';b.classList.remove('on');set(0,0)};
@@ -141,7 +143,7 @@ function status(){
     for(const s in LABEL){const r=document.createElement('div');r.className='row';r.innerHTML=`<span>${LABEL[s]}</span><div class="bar"><i style="width:${Math.round(b[s])}%"></i></div><span>${Math.round(b[s])}</span>`;box.append(r)}}
   {const h=document.createElement('h3'),p=document.createElement('p');h.textContent='鳥かご';p.className='note';p.textContent=messText();box.append(h,p)}
   const line=(t,k,v)=>{const h=document.createElement('h3');h.textContent=t;const r=document.createElement('div');r.className='row bond';r.innerHTML=`<div class="bar"><i style="width:${v}%"></i></div><span>${v}</span>`;const n=GROW[k].find(q=>q[0]>v),p=document.createElement('p');p.className='note';p.textContent=n?`${n[0]}で増えるしぐさ「${n[1]}」`:'すべてのしぐさが見られます';box.append(h,r,p)};
-  {const h=document.createElement('h3'),p=document.createElement('p');h.textContent='コイン';p.className='note';p.textContent=`${S.coin.toLocaleString()}枚。レースは${S.race.n}回、うち当たりが${S.race.hit}回${S.race.top?`。1回で最高 +${S.race.top.toLocaleString()}枚`:''}。${S.race.spin?`ルーレットは${S.race.spin}回、最高は${S.race.spinTop.toLocaleString()}枚。`:''}お世話でもらえる枚数は、シードと青菜が1羽${COIN.eat}、水浴びが1羽${COIN.bath}、手乗りが${COIN.hand}（きぶんがよいときは${COIN.handFull}）、その日はじめてなでると1羽${COIN.stroke}、掃除が${COIN.clean}とフン1つにつき${COIN.mess}。おなかがいっぱいのときなどは${COIN.little}です`;box.append(h,p)}
+  {const h=document.createElement('h3'),p=document.createElement('p');h.textContent='コイン';p.className='note';p.textContent=`${S.coin.toLocaleString()}枚。レースは${S.race.n}回、うち当たりが${S.race.hit}回${S.race.top?`。1回で最高 +${S.race.top.toLocaleString()}枚`:''}。${S.race.spin?`ルーレットは${S.race.spin}回、最高は${S.race.spinTop.toLocaleString()}枚。`:''}${S.high.n?`ハイ&ローは${S.high.n}回、うち${HIGH.pay.length}枚成功が${S.high.hit}回${S.high.top?`、受け取りの最高は${S.high.top.toLocaleString()}枚`:''}${S.high.dbl?`、ダブルダウンは最高${S.high.dbl}連勝`:''}。`:''}お世話でもらえる枚数は、シードと青菜が1羽${COIN.eat}、水浴びが1羽${COIN.bath}、手乗りが${COIN.hand}（きぶんがよいときは${COIN.handFull}）、その日はじめてなでると1羽${COIN.stroke}、掃除が${COIN.clean}とフン1つにつき${COIN.mess}。おなかがいっぱいのときなどは${COIN.little}です`;box.append(h,p)}
   const t=document.createElement('h2');t.textContent='絆';t.className='sub';box.append(t);line('2羽の仲','pair',S.pair);for(const b of Object.values(S.birds))line(`${b.name}とあなた`,'own',b.bond);
   if(!$('#dStatus').open){$('#dStatus').showModal();$('#dStatus').scrollTop=0}
 }
