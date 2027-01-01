@@ -88,6 +88,8 @@ function beanStage(on){if(on&&!NS)NS=buildBean();for(const o of [...C.cage,...C.
   const s=sun.shadow.camera,k=on?7.6:3;Object.assign(s,{left:-k,right:k,top:on?5.4:3.4,bottom:on?-4.6:-3.2,far:on?26:16});s.updateProjectionMatrix();NS.bits.length=0;$('#pops').replaceChildren();
   for(const q in B){B[q].root.visible=true;B[q].air=0;B[q].root.scale.setScalar(1)}document.body.classList.toggle('catching',on);size()}
 function crumb(x,y,n,col,v=2.4){const q=NS.bits,c=new THREE.Color(col);if(calm.matches)n=Math.ceil(n/3);for(let i=0;i<n&&q.length<160;i++){const a=Math.random()*6.283,s=v*(.3+Math.random()*.7);q.push({x,y,z:.5+Math.random()*.3,vx:Math.cos(a)*s,vy:Math.sin(a)*s+1,l:.4+Math.random()*.45,s:.55+Math.random()*.9,c})}}
+// 粒を進めて描く（「豆キャッチ」も使う）
+function crumbs(dt,F){for(let i=F.bits.length-1;i>=0;i--){const b=F.bits[i];b.l-=dt;if(b.l<=0){F.bits.splice(i,1);continue}b.x+=b.vx*dt;b.y+=b.vy*dt;if(!b.st){b.vx*=1-1.6*dt;b.vy-=6*dt}else b.s+=dt*2.4}F.bits.filter(b=>b.st&&(F.steam.at(b.x,b.y,b.z,b.s*.42*Math.min(1,b.l*2),0,0,0),0));F.bits.filter(b=>!b.st).forEach((b,i)=>{F.bit.m.setColorAt(i,b.c);F.bit.at(b.x,b.y,b.z,b.s*Math.min(1,b.l*2.5),0,0,0)});F.bit.m.instanceColor.needsUpdate=true;}
 // 点数やかけ声を、その場に浮かべる
 function pop(t,x,y,cls=''){const w=$('#pops');if(w.children.length>14)w.firstChild.remove();const e=document.createElement('b');e.textContent=t;e.className=cls;const [a,b]=screen(V(x,y,.4));e.style.left=a+'px';e.style.top=b+'px';e.onanimationend=()=>e.remove();w.append(e)}
 function banner(t,s=''){const e=$('#ban');e.replaceChildren(t,...(s?[Object.assign(document.createElement('small'),{textContent:s})]:[]));e.className='';void e.offsetWidth;e.className='on'}
@@ -138,7 +140,7 @@ function beanTick(dt){const q=bean,u=q.rule,F=NS,S2=u.b,st=q.look;if(!q.stop){be
   const edge=Math.min(BEAN.w+.5,q.w/2-.6),blink=Math.sin(clock*16)>-.3;WS.robos.forEach((r,i)=>{const o=u.robos[i];r.r.visible=!!o;if(!o)return;r.r.position.set(o.x,0,.2);r.r.rotation.y=o.d>0?0:Math.PI;r.br.rotation.y=clock*14;r.lamp.color.set(0xff4a3a);if(o.t<1.6&&blink)F.alert.at(-o.d*edge,.75,1.2,.75,0,0,0)});
   {const b=DS.crows[0],o=u.crow;b.root.visible=!!o;if(o){b.flap+=dt*17;b.air=1;b.pos.set(o.x,2.95+Math.sin(o.t*4)*.08,.1);Object.assign(b.want,{yaw:o.d*1.45,tilt:.8,hp:-.6,open:1,gape:o.t<1.4?1:0});b.root.scale.setScalar(.95);b.update(dt);if(o.t<1.3&&blink)F.alert.at(-o.d*edge,2.95,1.2,.7,0,0,0)}}
   // 粒
-  for(let i=F.bits.length-1;i>=0;i--){const b=F.bits[i];b.l-=dt;if(b.l<=0){F.bits.splice(i,1);continue}b.x+=b.vx*dt;b.y+=b.vy*dt;if(!b.st){b.vx*=1-1.6*dt;b.vy-=6*dt}else b.s+=dt*2.4}F.bits.filter(b=>b.st&&(F.steam.at(b.x,b.y,b.z,b.s*.42*Math.min(1,b.l*2),0,0,0),0));F.bits.filter(b=>!b.st).forEach((b,i)=>{F.bit.m.setColorAt(i,b.c);F.bit.at(b.x,b.y,b.z,b.s*Math.min(1,b.l*2.5),0,0,0)});F.bit.m.instanceColor.needsUpdate=true;
+  crumbs(dt,F);
   for(const k in F.it)F.it[k].end();for(const k of ['mark','alert','glow','foot','shade','bit','fly','steam'])F[k].end();
   // カメラ。台の手前のふちが、操作の帯のうしろに来る高さに置く
   const m=$('main'),as=m.clientWidth/m.clientHeight,h=Math.max(5.75,(BEAN.w*2+1.3)/as);q.w=h*as;q.shake=Math.max(0,q.shake-dt);const j=calm.matches?0:q.shake*.16;view.fixed={c:V(Math.sin(clock*71)*j,h/2-.88+Math.cos(clock*63)*j,0),w:1,h,up:.055,flat:true};

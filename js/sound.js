@@ -26,6 +26,11 @@ class Synth{
     if(inst==='flute'){this.tone(t,[[0,f]],.17*v,{type:'triangle',a:.03,d:.42,to,wet:.5,vib:f*.006,vr:5.5})}
     if(inst==='bass')this.tone(t,[[0,f]],.3*v,{type:'triangle',d:.3,to});
     if(inst==='pad'){this.tone(t,[[0,f]],.055*v,{a:.35,d:2.2,to,wet:.6});this.tone(t,[[0,f*1.004]],.04*v,{type:'triangle',a:.35,d:2,to})}}
+  // 曲 g の i 番目の8分音符を、時刻 t に鳴らす
+  beat(g,i,t){const s=this,b=i%8,c=g.c[(i>>3)%g.c.length],m=g.m[i];if(m)s.note(t,m,g.lead,g.v);
+      if(g.lead==='box'){if(b===0)for(const q of c)s.note(t,q,'pad',g.v)}
+      else if(g.arp){s.note(t,[c[0]+12,c[1],c[2],c[1]+12,c[2],c[1],c[2],c[1]+12][b],'pluck',.32*g.v);if(b===0||b===3||b===6)s.note(t,c[0],'bass',.75*g.v)}
+      else{if(b===0||b===4)s.note(t,c[0]+(b?7:0),'bass',.7*g.v);if(b===2||b===6)for(const q of c.slice(1))s.note(t,q,'pluck',.3*g.v)}}
   // 鳴り続ける音。強さ0で止まる
   loop(n,v){let l=this.loops[n];if(!l){if(!v)return;const c=this.c,g=c.createGain();g.gain.value=0;g.connect(this.se);const s=c.createBufferSource(),b=c.createBiquadFilter();s.buffer=this.noiseBuf;s.loop=true;s.connect(b);b.connect(g);s.start();
       if(n==='wind'){b.type='bandpass';b.frequency.value=520;b.Q.value=.9;const o=c.createOscillator(),q=c.createGain();o.frequency.value=.7;q.gain.value=220;o.connect(q);q.connect(b.frequency);o.start()}
@@ -148,6 +153,13 @@ const SONGS={
     c:[[45,60,64],[50,60,65],[43,59,65],[48,59,64],[41,57,64],[40,56,62],[45,60,64],[45,60,67]]},
   fever:{bpm:168,v:.8,lead:'flute',arp:true,m:[84,0,88,91,0,88,84,0, 86,0,89,93,0,89,86,0, 88,0,91,96,0,91,88,0, 86,83,79,83,86,0,91,0, 89,0,93,89,84,0,89,0, 88,0,91,88,84,0,88,0, 86,0,89,86,83,0,86,0, 84,0,88,0,96,0,0,0],
     c:[[48,60,64],[53,60,65],[48,64,67],[43,59,62],[53,57,60],[48,60,64],[43,59,65],[48,60,64]]},
+  // 豆キャッチの3曲。鳴らすのは mame-view.js の mameSong で、速さは mame.js の bpm を使う
+  mame0:{bpm:100,v:.85,lead:'pluck',m:[77,0,81,0,84,0,0,0, 82,0,79,0,76,0,0,0, 77,0,81,0,86,0,84,0, 82,0,0,0,81,0,79,0, 77,0,81,0,84,0,89,0, 88,0,84,0,79,0,0,0, 82,0,81,0,79,0,76,0, 77,0,0,0,0,0,0,0],
+    c:[[53,60,65],[48,58,64],[50,57,65],[46,58,65],[53,60,65],[48,60,64],[48,58,64],[53,60,65]]},
+  mame1:{bpm:124,v:.8,lead:'pluck',m:[79,0,83,86,0,83,79,0, 76,0,79,83,0,79,76,0, 72,76,79,0,84,0,79,0, 81,0,78,0,74,0,0,0, 79,0,83,86,0,91,86,0, 88,0,86,83,0,79,76,0, 81,0,84,0,78,0,81,0, 79,0,0,0,79,0,0,0],
+    c:[[43,59,62],[40,59,67],[48,60,64],[50,57,66],[43,59,67],[40,59,64],[50,60,66],[43,59,62]]},
+  mame2:{bpm:146,v:.8,lead:'flute',arp:true,m:[81,0,0,81,84,0,83,81, 79,0,0,79,83,0,81,79, 77,0,0,77,81,0,79,77, 76,0,80,0,83,0,80,76, 81,0,84,88,0,86,84,0, 83,0,86,91,0,88,86,0, 84,83,81,0,77,0,81,0, 80,0,83,0,88,0,0,0],
+    c:[[45,60,64],[43,59,62],[41,57,60],[40,56,62],[45,60,64],[43,59,67],[41,57,65],[40,56,64]]},
   boss:{bpm:152,v:.8,lead:'flute',arp:true,m:[76,0,76,79,0,76,82,81, 79,0,76,0,74,0,75,0, 76,0,76,79,0,83,82,0, 81,0,79,0,78,0,75,0, 84,0,84,83,0,79,81,0, 83,0,79,0,76,0,0,0, 81,0,79,78,0,75,78,0, 76,0,0,0,71,0,75,0],
     c:[[40,59,64],[40,59,67],[43,59,67],[47,57,63],[36,60,67],[40,59,64],[45,60,64],[47,57,63]]}
 };
@@ -155,10 +167,7 @@ class Player{
   constructor(s){this.s=s;this.n=null}
   set(n){if(n===this.n)return;this.n=n;this.i=0;this.t=this.s.c.currentTime+(n==='boss'?.3:.7)}
   tick(ahead=.35){const g=SONGS[this.n];if(!g)return;const now=this.s.c.currentTime,st=30/g.bpm;if(this.t<now-.5)this.t=now+.05;
-    while(this.t<now+ahead){const i=this.i,b=i%8,c=g.c[(i>>3)%g.c.length],m=g.m[i],t=this.t,s=this.s;if(m)s.note(t,m,g.lead,g.v);
-      if(g.lead==='box'){if(b===0)for(const q of c)s.note(t,q,'pad',g.v)}
-      else if(g.arp){s.note(t,[c[0]+12,c[1],c[2],c[1]+12,c[2],c[1],c[2],c[1]+12][b],'pluck',.32*g.v);if(b===0||b===3||b===6)s.note(t,c[0],'bass',.75*g.v)}
-      else{if(b===0||b===4)s.note(t,c[0]+(b?7:0),'bass',.7*g.v);if(b===2||b===6)for(const q of c.slice(1))s.note(t,q,'pluck',.3*g.v)}
+    while(this.t<now+ahead){const i=this.i,t=this.t,s=this.s;s.beat(g,i,t);
       this.t+=st;if(++this.i>=g.m.length){this.i=0;this.t+=g.rest||0}}}
 }
 /* ---- ゲームとのつなぎ ---- */
@@ -188,5 +197,5 @@ function soundTick(){const s=snd.s;if(!s||!snd.on||s.c.state!=='running')return;
   // 「動作中」のはずなのに時計が進まないときは、固まったとみなす
   const now=performance.now();if(s.c.currentTime!==snd.ct){snd.ct=s.c.currentTime;snd.at=now;if(snd.stuck){snd.stuck=false;window.soundUI?.()}}else if(now-snd.at>1500&&!snd.stuck){snd.stuck=true;window.soundUI?.()}if(snd.stuck)return;
   const d=dream&&!dream.stop?dream.rule:null,b=d?.boss&&d.boss.hp>0?d.boss:null;
-  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;snd.p.set(high?'lounge':race?race.st==='gate'?null:race.st==='run'?race.fin&&race.fin.cut!=='charge'?null:'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.shine>0?'fever':wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
+  const wk=walk&&!walk.stop?walk.rule:null;const bn=bean&&!bean.stop?bean.rule:null;const tn=tant&&!tant.stop?tant:null;if(mame)mameSong(snd.p);else snd.p.set(high?'lounge':race?race.st==='gate'?null:race.st==='run'?race.fin&&race.fin.cut!=='charge'?null:'race':'wheel':film?film.idle?'prix':null:tant?!tn||tn.hush?null:tn.show?'wheel':tn.final?'final':'prix':bean?!bn||bn.end>0?null:bn.fever>0?'fever':'bean':walk?!wk||wk.end>0?null:wk.shine>0?'fever':wk.vac?'boss':'walk':dream?!d||d.end>0?null:b?'boss':'dream':isNight()?'night':'cage');snd.p.tick();
   s.loop('vac',b||wk?.vac&&!wk.vac.stop?.16:0);s.loop('air',b?.st==='suck'?.1:0);s.loop('sweep',cl?.sweep?.34:0);s.loop('wipe',cl?.wipe?cl.wipe*.3:0);s.loop('pour',cl?.pour?.2:0)}
