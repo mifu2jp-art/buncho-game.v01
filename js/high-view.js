@@ -2,8 +2,8 @@
    札はHTMLの部品として並べ、絵は cardFace がその場で描く。絵札（J、Q、K）の顔は、文鳥の立体モデルを1羽ずつ写した絵 */
 let high=null,HS=null;
 SKY.hlounge={sun:'#ffdcb0',i:1.5,room:'#ffffff',ex:1.02,env:.5};
-// 絵柄4種。顔=文鳥の顔、足=足あと、羽=羽、桜=桜の花。強さには関係しない
-const SUITS=[{name:'顔',c:'#2b2a30',bg:'#e9dcc4'},{name:'足あと',c:'#1f5a94',bg:'#cfe0ee'},{name:'羽',c:'#6b3fa0',bg:'#ddd0ee'},{name:'桜',c:'#c9224a',bg:'#f8d5db'}];
+// 絵柄4種（通常のトランプと同じ）。強さには関係しない
+const SUITS=[{name:'スペード',c:'#1d1c22',bg:'#e9dcc4'},{name:'ハート',c:'#cf1733',bg:'#f8d5db'},{name:'ダイヤ',c:'#cf1733',bg:'#f6e3bd'},{name:'クラブ',c:'#1d1c22',bg:'#cfe0d4'}];
 // 絵札の顔ぶれ。飼っている2羽は、絵柄によって Q と K を入れ替わりでつとめる
 const COURT={J:['sakura','white','cinnamon','cream'],Q:['gray','silver','gray','silver'],K:['silver','gray','silver','gray']};
 const cardName=c=>`${SUITS[suitOf(c)].name}の${RANK[rankOf(c)]}`;
@@ -13,10 +13,11 @@ const CW=320,CH=448;
 // 絵柄を (x,y) を中心に、半径 s の大きさで描く
 function pip(g,k,x,y,s,flip){g.save();g.translate(x,y);if(flip)g.rotate(Math.PI);g.scale(s,s);g.fillStyle=g.strokeStyle=SUITS[k].c;g.lineCap=g.lineJoin='round';
   const el=(a,b,rx,ry,r=0)=>{g.beginPath();g.ellipse(a,b,rx,ry,r,0,7);g.fill()};
-  if(k===0){el(0,0,.94,.92);g.fillStyle='#fffaf0';for(const d of [-1,1])el(d*.52,.3,.34,.4,d*.3);g.fillStyle='#e2405e';g.beginPath();g.moveTo(-.36,.02);g.quadraticCurveTo(0,-.34,.36,.02);g.quadraticCurveTo(.2,.52,0,.7);g.quadraticCurveTo(-.2,.52,-.36,.02);g.fill();for(const d of [-1,1]){g.fillStyle='#e2405e';el(d*.5,-.18,.17,.17);g.fillStyle='#120a08';el(d*.5,-.18,.115,.115)}}
-  if(k===1){g.lineWidth=.25;for(const [a,b] of [[-.7,-.5],[0,-.84],[.7,-.5],[0,.84]]){g.beginPath();g.moveTo(0,.24);g.quadraticCurveTo(a*.35,b*.4+.1,a,b);g.stroke()}el(0,.24,.2,.2)}
-  if(k===2){/* 先の丸い細長い羽。ふちに切れこみを入れ、軸を長く出して葉と見分ける */g.rotate(.55);g.scale(1.25,1.15);g.beginPath();g.moveTo(.02,.5);g.bezierCurveTo(-.34,.4,-.42,.1,-.4,-.14);g.lineTo(-.2,-.12);g.lineTo(-.4,-.3);g.bezierCurveTo(-.4,-.7,-.2,-1,.1,-1);g.bezierCurveTo(.44,-.9,.46,-.5,.42,-.2);g.lineTo(.2,-.02);g.lineTo(.4,0);g.bezierCurveTo(.36,.3,.24,.46,.02,.5);g.fill();g.lineWidth=.1;g.beginPath();g.moveTo(.02,.4);g.quadraticCurveTo(0,.75,-.12,1);g.stroke();g.strokeStyle='#fffaf0';g.lineWidth=.07;g.beginPath();g.moveTo(.02,.42);g.quadraticCurveTo(-.02,-.2,.08,-.72);g.stroke()}
-  if(k===3){for(let i=0;i<5;i++){g.save();g.rotate(i*Math.PI*.4);g.beginPath();g.moveTo(0,-.08);g.bezierCurveTo(-.62,-.36,-.46,-.92,-.15,-.98);g.lineTo(0,-.8);g.lineTo(.15,-.98);g.bezierCurveTo(.46,-.92,.62,-.36,0,-.08);g.fill();g.restore()}g.fillStyle='#fff3c4';el(0,0,.17,.17);g.strokeStyle='#fff3c4';g.lineWidth=.06;g.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*.4-Math.PI/2;g.moveTo(0,0);g.lineTo(Math.cos(a)*.42,Math.sin(a)*.42)}g.stroke()}
+  const stem=()=>{g.beginPath();g.moveTo(0,.2);g.quadraticCurveTo(-.04,.8,-.36,.96);g.lineTo(.36,.96);g.quadraticCurveTo(.04,.8,0,.2);g.fill()};
+  if(k===0){g.beginPath();g.moveTo(0,-.98);g.bezierCurveTo(.2,-.56,.88,-.22,.88,.26);g.bezierCurveTo(.88,.74,.26,.82,0,.36);g.bezierCurveTo(-.26,.82,-.88,.74,-.88,.26);g.bezierCurveTo(-.88,-.22,-.2,-.56,0,-.98);g.fill();stem()}
+  if(k===1){g.beginPath();g.moveTo(0,.96);g.bezierCurveTo(-.2,.52,-.92,.1,-.92,-.4);g.bezierCurveTo(-.92,-.96,-.2,-1.02,0,-.46);g.bezierCurveTo(.2,-1.02,.92,-.96,.92,-.4);g.bezierCurveTo(.92,.1,.2,.52,0,.96);g.fill()}
+  if(k===2){g.beginPath();g.moveTo(0,-1);g.quadraticCurveTo(.3,-.42,.76,0);g.quadraticCurveTo(.3,.42,0,1);g.quadraticCurveTo(-.3,.42,-.76,0);g.quadraticCurveTo(-.3,-.42,0,-1);g.fill()}
+  if(k===3){el(0,-.5,.43,.43);el(-.47,.2,.43,.43);el(.47,.2,.43,.43);el(0,0,.24,.3);stem()}
   g.restore()}
 // 数札の絵柄の並び。[横, 縦]。縦が0より下のものは上下を返して描く
 const SPOT=(()=>{const L=-1,T=1,c=[[0,0]],two=[[0,-1],[0,1]],four=[[L,-1],[T,-1],[L,1],[T,1]],six=[...four,[L,0],[T,0]],eight=[...four,[L,-.333],[T,-.333],[L,.333],[T,.333]];
@@ -31,9 +32,11 @@ function cardFace(c){let v=faces.get(c);if(v)return v;v=document.createElement('
   else{g.strokeStyle='#d6a746';g.lineWidth=5;g.beginPath();g.arc(CW/2,CH/2,98,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(CW/2,CH/2,108,0,7);g.stroke();pip(g,k,CW/2,CH/2,74);for(const s of [-1,1])for(let i=-2;i<3;i++){g.fillStyle='#d6a746';g.beginPath();g.ellipse(CW/2+i*24,CH/2+s*(134-Math.abs(i)*5),5,10,i*s*-.3,0,7);g.fill()}}
   faces.set(c,v);return v}
 // 裏の絵。赤地に斜めの格子と、文鳥の顔
+// 裏の絵のまん中に入れる、文鳥の顔
+function crest(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);const el=(a,b,rx,ry,r=0)=>{g.beginPath();g.ellipse(a,b,rx,ry,r,0,7);g.fill()};g.fillStyle='#2b2a30';el(0,0,.94,.92);g.fillStyle='#fffaf0';for(const d of [-1,1])el(d*.52,.3,.34,.4,d*.3);g.fillStyle='#e2405e';g.beginPath();g.moveTo(-.36,.02);g.quadraticCurveTo(0,-.34,.36,.02);g.quadraticCurveTo(.2,.52,0,.7);g.quadraticCurveTo(-.2,.52,-.36,.02);g.fill();for(const d of [-1,1]){g.fillStyle='#e2405e';el(d*.5,-.18,.17,.17);g.fillStyle='#120a08';el(d*.5,-.18,.115,.115)}g.restore()}
 function cardBack(){const v=document.createElement('canvas');v.width=CW;v.height=CH;const g=v.getContext('2d');g.fillStyle='#fffaf0';g.fillRect(0,0,CW,CH);g.beginPath();g.rect(18,18,CW-36,CH-36);g.clip();g.fillStyle='#a5142d';g.fillRect(0,0,CW,CH);
   g.strokeStyle='#d8566a';g.lineWidth=3;for(let i=-CH;i<CW+CH;i+=46){g.beginPath();g.moveTo(i,0);g.lineTo(i+CH,CH);g.moveTo(i,0);g.lineTo(i-CH,CH);g.stroke()}
-  g.fillStyle='#a5142d';g.beginPath();g.arc(CW/2,CH/2,92,0,7);g.fill();g.strokeStyle='#e9c06a';g.lineWidth=6;g.stroke();pip(g,0,CW/2,CH/2+2,62);g.lineWidth=5;g.strokeRect(30,30,CW-60,CH-60);return v.toDataURL()}
+  g.fillStyle='#a5142d';g.beginPath();g.arc(CW/2,CH/2,92,0,7);g.fill();g.strokeStyle='#e9c06a';g.lineWidth=6;g.stroke();crest(g,CW/2,CH/2+2,62);g.lineWidth=5;g.strokeRect(30,30,CW-60,CH-60);return v.toDataURL()}
 // 絵札の顔。色違いの文鳥に冠などをのせて、1羽ずつ写す
 function shootCourt(){const s=new THREE.Scene();s.environment=scene.environment;const l=new THREE.DirectionalLight(0xfff2dd,1.5);l.position.set(-3,5,6);s.add(l,l.target);
   const gold=new THREE.MeshPhysicalMaterial({color:lin('#e8b03c'),metalness:.85,roughness:.28,envMapIntensity:1.5}),gem=c=>new THREE.MeshPhysicalMaterial({color:lin(c),roughness:.15,clearcoat:1}),add=(h,g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);h.add(q);return q};
@@ -41,7 +44,7 @@ function shootCourt(){const s=new THREE.Scene();s.environment=scene.environment;
     Q(h,c){const t=add(h,new THREE.TorusGeometry(.145,.013,10,40,Math.PI),gold,0,.005,.05);t.rotation.x=-.12;for(let i=-2;i<3;i++){const a=i*.42,y=Math.cos(a)*.145;add(h,new THREE.SphereGeometry(i?.02:.032,14,10),i%2?gold:gem(c),Math.sin(a)*.145,y+.03-(i?0:-.012),.05-y*.1)}},
     J(h,c){const m=new THREE.MeshStandardMaterial({color:lin(c),roughness:.85}),b=add(h,new THREE.SphereGeometry(.18,28,16),m,.03,.05,0);b.scale.set(1,.42,1);b.rotation.z=-.22;add(h,new THREE.SphereGeometry(.02,10,8),m,.05,.125,0);const f=add(h,new THREE.ConeGeometry(.03,.2,8),new THREE.MeshStandardMaterial({color:lin('#fff3dc'),roughness:.8}),.16,.12,0);f.scale.z=.3;f.rotation.z=-.7}};
   const cm=new THREE.PerspectiveCamera(8,.82,.5,30),H=Math.min(400,R.domElement.height),W=Math.round(H*.82),out={},pr=R.getPixelRatio();cm.position.set(0,.8,7);cm.lookAt(0,.74,0);const cw=R.domElement.width/pr,ch=R.domElement.height/pr,sh=R.shadowMap.enabled,ex=R.toneMappingExposure;R.toneMappingExposure=1;R.shadowMap.enabled=false;
-  for(const key of Object.keys(PLUMAGE)){const b=new Bird(key,s);for(const r in COURT)COURT[r].forEach((w,k)=>{if(w!==key)return;const h=new THREE.Group();h.position.set(0,r==='Q'?.2:.222,.035);h.rotation.x=-.16;hat[r](h,SUITS[k].c==='#2b2a30'?'#7a3fa0':SUITS[k].c);b.head.add(h);
+  for(const key of Object.keys(PLUMAGE)){const b=new Bird(key,s);for(const r in COURT)COURT[r].forEach((w,k)=>{if(w!==key)return;const h=new THREE.Group();h.position.set(0,r==='Q'?.2:.222,.035);h.rotation.x=-.16;hat[r](h,['#7a3fa0','#cf1733','#e0862a','#2f7a48'][k]);b.head.add(h);
       Object.assign(b.want,{yaw:k%2?-.3:.3,hy:k%2?.12:-.12,hr:r==='J'?(k%2?-.14:.14):0,fluff:.15});Object.assign(b.p,b.want);b.blink=9;b.pos.set(0,0,0);b.update(0);s.background=lin(SUITS[k].bg);
       R.setRenderTarget(null);R.setViewport(0,0,W/pr,H/pr);R.setScissor(0,0,W/pr,H/pr);R.setScissorTest(true);R.render(s,cm);const v=document.createElement('canvas');v.width=W;v.height=H;v.getContext('2d').drawImage(R.domElement,0,R.domElement.height-H,W,H,0,0,W,H);out[r+k]=v;b.head.remove(h)});
     s.remove(b.root);b.root.traverse(o=>{if(o.isMesh)o.material.dispose()})}
@@ -91,10 +94,14 @@ function highBet(q){q.st='bet';q.u=null;q.bet=0;highMood(q,'idle');$('#kt').hidd
     $('#kSum b').textContent=N(q.bet);[...$('#klad').children].forEach((e,i)=>{e.lastChild.textContent=q.bet?N(prizeOf(q.bet,i)):''});const go=$('#kGo');go.disabled=!broke&&q.bet<HIGH.min;go.textContent=broke?'お世話で稼ぐ':q.bet?'配る':'賭け金を決める'};
   for(const b of document.querySelectorAll('#kchip button'))b.onclick=()=>{const v=b.dataset.v;q.bet=v==='0'?0:v==='all'?S.coin:v==='last'?q.last:Math.min(S.coin,q.bet+ +v);sfx(v==='0'?'tap':'count');upd()};
   $('#kRule').textContent=broke?'コインが足りません。お世話をすると稼げます':'次の札が、今の札より強い（ハイ）か弱い（ロー）かを当てます';$('#kGo').onclick=()=>broke?q.out(true):highStart(q);upd()}
+// 賞金の表示を、今の状態に合わせる。k=色（ok 当たり、ng はずれ）、got=受け取った枚数
+function highPot(q,k='',got=null){const u=q.u,e=$('#kPot'),v=got??(u.end?0:u.hit?u.prize:u.n),t=got!==null?'受け取り':u.end||u.hit?'今の賞金':'賭け金';q.seen={v:q.seen?.v??v,to:v};if(!u.hit&&!u.end&&got===null)q.seen.v=v;
+  const nx=u.end||got!==null?'':!u.full?`次に当たると ${N(prizeOf(u.n,u.hit))}`:u.canDouble?`ダブルダウンで勝つと ${N(Math.min(COIN.max,u.prize*2))}`:'';
+  e.children[0].textContent=t;e.children[2].textContent=nx;e.className='';void e.offsetWidth;e.className=k}
 // 手もとの賞金を保存する。画面を閉じても、次に開いたときにコインへ戻る
 const hold=q=>{S.high.keep=q.u.keep;save()};
 async function highStart(q){if(q.st!=='bet'||q.bet<HIGH.min||q.bet>S.coin)return;q.st='busy';q.last=q.bet;const u=q.u=new HighRule(q.bet);S.coin-=q.bet;S.high.n++;hold(q);q.runs++;
-  $('#kbet').hidden=true;$('#kt').hidden=false;$('#kt').className='';tell('');keys(q,null,null,null);
+  $('#kbet').hidden=true;$('#kt').hidden=false;$('#kt').className='';tell('');keys(q,null,null,null);q.seen=null;highPot(q);
   q.sl=[slot('はじめ',''),...HIGH.pay.map((p,i)=>slot(N(prizeOf(q.bet,i)),`${i+1}枚目`))];$('#krow').replaceChildren(...q.sl);$('#krow').className='';
   await q.w(.25);lay(q.sl[0],null,true);await q.w(.22);lay(q.sl[1],null,true);await q.w(.3);await flip(q.w,q.sl[0],u.now);highAsk(q)}
 function highAsk(q,t){const u=q.u;q.st='ask';highMood(q,'look');q.sl.forEach((e,i)=>{e.classList.toggle('now',i===u.hit);e.classList.toggle('next',i===u.hit+1)});tell(t||`「${RANK[rankOf(u.now)]}」より強い？ 弱い？`);
@@ -102,8 +109,8 @@ function highAsk(q,t){const u=q.u;q.st='ask';highMood(q,'look');q.sl.forEach((e,
 async function highGuess(q,up){if(q.st!=='ask')return;q.st='busy';lock2();const u=q.u,e=q.sl[u.hit+1],was=q.sl[u.hit];tell(up?'ハイ…':'ロー…');sfx('pickup');highMood(q,'wait');const {c,res}=u.guess(up);hold(q);
   await q.w(calm.matches?.1:.4);await flip(q.w,e,c);
   if(res==='tie'){tell('同じ強さなので引き分け。もう1枚引きます','tie');sfx('meet');await q.w(1);e.box.classList.add('back1');await q.w(.3);lay(was,c);e.box.classList.remove('back1');lay(e,null,true);await q.w(.3);highAsk(q);return}
-  if(res==='lose'){e.classList.add('ng');tell(`${cardName(c)}。はずれです`,'ng');sfx('wrong');highMood(q,'sad');await q.w(.9);highEnd(q,`はずれ。賭けた${N(u.n)}コインは戻りません`,'ng');return}
-  e.classList.add('ok');highMood(q,'joy');if(!u.full){sfx('right');tell(`当たり！ 賞金 ${N(u.prize)}コイン`,'ok');await q.w(.75);lay(q.sl[u.hit+1],null,true);await q.w(.2);highAsk(q);return}
+  if(res==='lose'){e.classList.add('ng');highPot(q,'ng');tell(`${cardName(c)}。はずれです`,'ng');sfx('wrong');highMood(q,'sad');await q.w(.9);highEnd(q,`はずれ。賭けた${N(u.n)}コインは戻りません`,'ng');return}
+  e.classList.add('ok');highPot(q,'ok');highMood(q,'joy');if(!u.full){sfx('right');tell(`当たり！ 賞金 ${N(u.prize)}コイン`,'ok');await q.w(.75);lay(q.sl[u.hit+1],null,true);await q.w(.2);highAsk(q);return}
   S.high.hit++;save();sfx('solve');sfx('cheer');burst(110);tell(`${HIGH.pay.length}枚成功！ 賞金 ${N(u.prize)}コイン`,'ok');await q.w(1.5);highOffer(q)}
 // 賞金を受け取るか、ダブルダウンで勝負するか
 function highOffer(q){const u=q.u;q.st='offer';highMood(q,'idle');if(!u.canDouble){highTake(q);return}
@@ -118,26 +125,27 @@ async function highPick(q,i){if(q.st!=='pick')return;q.st='busy';const u=q.u,was
   if(res==='win'){e.classList.add('ok');sfx('solve');highMood(q,'joy');burst(50+u.won*20);tell(`勝ち！ ${N(was)} → ${N(u.prize)}コイン`,'ok')}
   if(res==='lose'){e.classList.add('ng');q.sl[0].classList.add('ok');sfx('wrong');highMood(q,'sad');tell('親の勝ち。賞金はなくなりました','ng')}
   if(res==='tie'){sfx('meet');tell('同じ強さなので引き分け。賞金はそのままです','tie')}
-  await q.w(.6);await Promise.all(q.sl.slice(1).map((o,j)=>j===i?0:(o.classList.add('off'),flip(q.w,o,u.four[j]))));await q.w(1.1);
+  highPot(q,res==='win'?'ok':res==='lose'?'ng':'');await q.w(.6);await Promise.all(q.sl.slice(1).map((o,j)=>j===i?0:(o.classList.add('off'),flip(q.w,o,u.four[j]))));await q.w(1.1);
   if(res==='lose')highEnd(q,`ダブルダウンで負けました。受け取りは0コインです`,'ng');else highOffer(q)}
 // 受け取り。足すのは、保存してある賞金
 function highTake(q){if(q.st!=='ask'&&q.st!=='offer')return;q.st='busy';lock2();const u=q.u,n=S.high.keep;S.coin=clamp(S.coin+n,0,COIN.max);S.high.keep=0;S.high.top=Math.max(S.high.top,n);save();coinShow();sfx('coin');if(u.won||u.full)sfx('clear');highMood(q,'joy');burst(40);
-  const d=n-u.n;highEnd(q,`${u.won===HIGH.dbl?`${HIGH.dbl}連勝達成！ `:''}${N(n)}コインを受け取りました（${d>=0?'+':''}${N(d)}）`,'ok')}
+  highPot(q,'ok',n);const d=n-u.n;highEnd(q,`${u.won===HIGH.dbl?`${HIGH.dbl}連勝達成！ `:''}${N(n)}コインを受け取りました（${d>=0?'+':''}${N(d)}）`,'ok')}
 function highEnd(q,t,k){q.st='over';if(tire())save();else save();tell(t,k);const broke=S.coin<HIGH.min;keys(q,[broke?'お世話で稼ぐ':'かごにもどる','',()=>q.out(broke),'get'],['もう一度','',()=>{fade();highBet(q)},'hi'],null,.5)}
 function burst(n){if(calm.matches)return;for(let i=0;i<n&&HS.bits.length<150;i++){const s=i%2?1:-1;HS.bits.push({x:s*rnd(1.8,3),y:.2,z:rnd(-.6,.4),vx:-s*rnd(.3,2.2),vy:rnd(2.6,5.4),l:rnd(1.4,2.6),r:rnd(0,6),c:lin(['#f2c21d','#d3122f','#fff8ec','#2f9442','#2563c9'][i%5])})}}
 
 /* ---- 毎フレーム ---- */
 function highTick(dt){const q=high,T=HS;if(q.stop)return;q.t+=dt;q.mt+=dt;const m=$('main'),W=m.clientWidth,H=m.clientHeight;
   if(q.W!==W||q.H!==H){q.W=W;q.H=H;const w=Math.min((W-28-5*10)/6,(H-52)*.36/1.4,190);$('#kt').style.setProperty('--cw',Math.floor(w)+'px')}
-  const u=q.u,inHand=q.st!=='bet'&&q.st!=='over';$('#kQ').hidden=inHand;$('#kPot').hidden=!u||!inHand;
-  if(u){const e=$('#kPot'),t=u.hit?'賞金':'賭け金',v=N(u.hit?u.prize:u.n);if(e.dataset.k!==t+v){e.dataset.k=t+v;e.replaceChildren(t,el('b','',v))}}
+  const u=q.u,inHand=q.st!=='bet'&&q.st!=='over';$('#kQ').hidden=inHand;$('#kPot').hidden=!u||q.st==='bet';
+  // 今の賞金を、2羽の間に大きく出す。めくり終わるまでは結果を見せない（q.seen は highPot が更新する）
+  if(u&&q.seen){const e=$('#kPot'),p=q.seen;p.v=Math.abs(p.to-p.v)<1.5||calm.matches?p.to:mixN(p.v,p.to,1-Math.exp(-9*dt));const s=N(Math.round(p.v)),b=e.children[1].firstChild;if(b.textContent!==s)b.textContent=s}
   if(q.show!==S.coin){const was=q.show;q.show=Math.abs(S.coin-was)<1.5?S.coin:mixN(was,S.coin,1-Math.exp(-7*dt));if(S.coin>was&&Math.round(was)!==Math.round(q.show))sfx('count')}const c=N(Math.round(q.show));if($('#kCoin').textContent!==c)$('#kCoin').textContent=c;
   // 2羽は卓の向こうの左右。札を見つめ、当たると跳ね、はずれるとうつむく
   const sp=Math.min(2.5,1.05*W/H);for(const k in B){const b=B[k],s=k==='silver'?-1:1,joy=q.mood==='joy'&&q.mt<2.2,h=joy&&!calm.matches?Math.abs(Math.sin(clock*7+s))*.22:0;b.pos.set(s*sp,h,-.35);b.nib=b.shake=b.run=0;b.air=h>.03?.4:0;b.flap+=dt*24;
     const P={tilt:0,roll:0,crouch:0,wet:0,shut:0,tail:0,yaw:-s*.35,hy:-s*.2,hp:0,hr:.1*Math.sin(clock*.9+s*2),open:0,gape:0,fluff:.1};
     if(q.mood==='look')Object.assign(P,{hp:.38,hy:-s*.45,hr:.2*Math.sin(clock*1.3+s)});if(q.mood==='wait')Object.assign(P,{hp:.3,hy:-s*.5,crouch:.5,tilt:.16,fluff:0});if(joy)Object.assign(P,{open:h>.06?.7:0,hp:-.25,gape:Math.sin(clock*9+s)>.3?.8:0});if(q.mood==='sad')Object.assign(P,{hp:.55,hr:s*.2,shut:.45,fluff:.9,tail:-.3});Object.assign(b.want,P)}
   // 賞金の分だけ、コインの山が高くなる
-  const pot=inHand&&u?(u.hit?u.prize:u.n):0,to=pot?clamp(Math.round(5*Math.log2(pot/10+1)),3,80):0;T.cn+=clamp(to-T.cn,-dt*70,dt*40);T.chips.begin();{const n=Math.round(T.cn),p=[0,1,-1,2,-2,3,-3,4],per=n>40?10:7;for(let i=0;i<n;i++){const a=Math.floor(i/per),j=i%per;T.chips.put((p[a]??0)*.31+Math.sin(i*7.3)*.012,.021+j*.043,-.3+(a%2)*.1+Math.cos(i*5.1)*.012)}}T.chips.end();
+  const pot=inHand&&u?q.seen?.to||0:0,to=pot?clamp(Math.round(5*Math.log2(pot/10+1)),3,80):0;T.cn+=clamp(to-T.cn,-dt*70,dt*40);T.chips.begin();{const n=Math.round(T.cn),p=[0,1,-1,2,-2,3,-3,4],per=n>40?10:7;for(let i=0;i<n;i++){const a=Math.floor(i/per),j=i%per;T.chips.put((p[a]??0)*.31+Math.sin(i*7.3)*.012,.021+j*.043,-.3+(a%2)*.1+Math.cos(i*5.1)*.012)}}T.chips.end();
   T.glow.begin();for(const s of [-1,1])T.glow.put(s*(sp+.2),1,-2.9,4.2,0);T.glow.put(0,1.3,-2.8,3+.1*Math.sin(clock*2));T.glow.end();
   T.bit.begin();for(let i=T.bits.length-1;i>=0;i--){const b=T.bits[i];b.l-=dt;if(b.l<=0){T.bits.splice(i,1);continue}b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy-=5*dt}for(const b of T.bits){T.bit.m.setColorAt(Math.min(T.bit.i,149),b.c);T.bit.put(b.x,b.y,b.z,1,b.r+clock*2,1,clock*3+b.r)}T.bit.end();T.bit.m.instanceColor.needsUpdate=true;
   // 2羽の足もとが、画面の上から3分の1ほどに来るように映す
