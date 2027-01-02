@@ -120,12 +120,14 @@ async function highDouble(q){if(q.st!=='offer')return;q.st='busy';lock2();const 
   q.sl=[slot('親',''),...Array.from({length:HIGH.picks},(_,i)=>{const e=slot('',`${i+1}`,'button');e.disabled=true;e.setAttribute('aria-label',`伏せた札 ${i+1}枚目`);e.onclick=()=>highPick(q,i);return e})];$('#krow').replaceChildren(...q.sl);$('#krow').className='dbl';$('#kt').className='dbl';
   await q.w(.2);for(const e of q.sl){lay(e,null,true);await q.w(.13)}await q.w(.25);await flip(q.w,q.sl[0],u.boss);q.sl[0].classList.add('now');q.st='pick';highMood(q,'look');for(const e of q.sl.slice(1)){e.disabled=false;e.classList.add('can')}
   tell(`親は「${RANK[rankOf(u.boss)]}」。これより強い札を、${HIGH.picks}枚から1枚選んでください`)}
-async function highPick(q,i){if(q.st!=='pick')return;q.st='busy';const u=q.u,was=u.prize,{c,res}=u.pick(i);if(res==='win')S.high.dbl=Math.max(S.high.dbl,u.won);hold(q);for(const e of q.sl.slice(1)){e.disabled=true;e.classList.remove('can')}const e=q.sl[i+1];e.classList.add('mine');sfx('pickup');highMood(q,'wait');tell('勝負…');if(!calm.matches)sfx('drum');
-  await q.w(calm.matches?.1:.75);await flip(q.w,e,c);e.setAttribute('aria-label',cardName(c));
+async function highPick(q,i){if(q.st!=='pick')return;q.st='busy';const u=q.u,was=u.prize,{c,res}=u.pick(i);if(res==='win')S.high.dbl=Math.max(S.high.dbl,u.won);hold(q);for(const e of q.sl.slice(1)){e.disabled=true;e.classList.remove('can')}const e=q.sl[i+1];e.classList.add('mine');sfx('pickup');highMood(q,'wait');tell('選ばなかった札は…');
+  // 選ばなかった札を左から1枚ずつ開き、自分の札は最後に開く
+  await q.w(.35);for(const [j,o] of q.sl.slice(1).entries())if(j!==i){o.classList.add('off');await flip(q.w,o,u.down[j]);o.setAttribute('aria-label',cardName(u.down[j]));await q.w(.12)}
+  tell('あなたの札は…');if(!calm.matches)sfx('drum');await q.w(calm.matches?.2:.85);await flip(q.w,e,c);e.setAttribute('aria-label',cardName(c));
   if(res==='win'){e.classList.add('ok');sfx('solve');highMood(q,'joy');burst(50+u.won*20);tell(`勝ち！ ${N(was)} → ${N(u.prize)}コイン`,'ok')}
   if(res==='lose'){e.classList.add('ng');q.sl[0].classList.add('ok');sfx('wrong');highMood(q,'sad');tell('親の勝ち。賞金はなくなりました','ng')}
   if(res==='tie'){sfx('meet');tell('同じ強さなので引き分け。賞金はそのままです','tie')}
-  highPot(q,res==='win'?'ok':res==='lose'?'ng':'');await q.w(.6);await Promise.all(q.sl.slice(1).map((o,j)=>j===i?0:(o.classList.add('off'),flip(q.w,o,u.down[j]))));await q.w(1.1);
+  highPot(q,res==='win'?'ok':res==='lose'?'ng':'');await q.w(1.5);
   if(res==='lose')highEnd(q,`ダブルダウンで負けました。受け取りは0コインです`,'ng');else highOffer(q)}
 // 受け取り。足すのは、保存してある賞金
 function highTake(q){if(q.st!=='ask'&&q.st!=='offer')return;q.st='busy';lock2();const u=q.u,n=S.high.keep;S.coin=clamp(S.coin+n,0,COIN.max);S.high.keep=0;S.high.top=Math.max(S.high.top,n);save();coinShow();sfx('coin');if(u.won||u.full)sfx('clear');highMood(q,'joy');burst(40);
